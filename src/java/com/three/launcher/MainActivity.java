@@ -320,7 +320,8 @@ public class MainActivity extends Activity {
         }
         /** Long-press on a tile: Android's "App info" page for that app. */
         @JavascriptInterface
-        public void appInfo(final String pkg) {
+        public void appInfo(String id) {
+            final String pkg = id == null ? null : (id.indexOf('/') > 0 ? id.substring(0, id.indexOf('/')) : id);
             if (pkg == null || !pkg.matches("[A-Za-z0-9_.]{1,200}")) return;
             runOnUiThread(new Runnable(){ public void run(){
                 try {
@@ -335,7 +336,16 @@ public class MainActivity extends Activity {
         public void launch(final String pkg) {
             runOnUiThread(new Runnable(){ public void run(){
                 try {
-                    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    Intent i;
+                    int slash = pkg.indexOf('/');
+                    if (slash > 0) {                                   // a specific icon: "package/activity"
+                        i = new Intent(Intent.ACTION_MAIN);
+                        i.addCategory(Intent.CATEGORY_LAUNCHER);
+                        i.setComponent(new android.content.ComponentName(pkg.substring(0, slash), pkg.substring(slash + 1)));
+                        i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                    } else {
+                        i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    }
                     if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
                 } catch (Exception e) {}
             }});
@@ -462,9 +472,17 @@ public class MainActivity extends Activity {
         List<ResolveInfo> keep = new ArrayList<ResolveInfo>();
         java.util.HashSet<String> seen = new java.util.HashSet<String>();
         long tl = System.currentTimeMillis();
+        // One entry per launcher ICON (some apps have two, e.g. Bluetooth + Bluetooth Music).
+        // The app's first icon keeps the plain package name as its id, so saved home grids still match;
+        // any extra icon gets "package/activity".
+        final java.util.HashMap<ResolveInfo, String> ids = new java.util.HashMap<ResolveInfo, String>();
+        java.util.HashSet<String> pkgs = new java.util.HashSet<String>();
         for (ResolveInfo ri : all) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+            if (pkg.equals(getPackageName())) continue;
+            String id = pkgs.add(pkg) ? pkg : pkg + "/" + ri.activityInfo.name;
+            if (!seen.add(id)) continue;
+            ids.put(ri, id);
             names.put(ri, String.valueOf(ri.loadLabel(pm)));
             keep.add(ri);
         }
@@ -480,7 +498,7 @@ public class MainActivity extends Activity {
             if (hit[0] != null) hits++;
             try {
                 org.json.JSONObject o = new org.json.JSONObject();
-                o.put("label", names.get(ri)); o.put("pkg", ri.activityInfo.packageName); o.put("icon", icon);
+                o.put("label", names.get(ri)); o.put("pkg", ids.get(ri)); o.put("icon", icon);
                 arr.put(o);
             } catch (Exception ignored) {}
         }

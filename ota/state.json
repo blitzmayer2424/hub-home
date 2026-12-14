@@ -1,10 +1,10 @@
 {
-    "versionCode":  20,
-    "versionName":  "2.9",
-    "nativeHash":  "71fd31fd19bdf31fd1b4b943975f98bc5e6449c340b1805ea669a9774a6e3daa",
-    "apk":  "HubHome-20.apk",
-    "sha256":  "3591ae9be53a75ef17c2ecd575b1f8c43ded7dcc8123d9ad603efcbe10d76f0a",
+    "versionCode":  21,
+    "versionName":  "2.10",
+    "nativeHash":  "f1044a58da96d4a6450bb6df2cd02d977a2afba7bac99fb2e9dfc1a9a1ba8c0d",
+    "apk":  "HubHome-21.apk",
+    "sha256":  "dcce8be486cabfdc37eaf93b8103c18b66060a414bccaf17f9ad10dca81e5320",
     "size":  128052,
-    "notes":  "Home pages (up to 3, swipe), long-press for App info, optional use as the home screen.",
+    "notes":  "Apps with more than one icon (like Bluetooth + Bluetooth Music) now show each icon in the picker.",
     "uiRev":  0
 }
