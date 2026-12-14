@@ -17,7 +17,6 @@ public class Mcu {
 
     private static final String SETTINGS = "android.zhonghong.mcuservice.SettingsProxy";
     private static final String SYSTEM   = "android.zhonghong.mcuservice.SystemProxy";
-    private static final String STATE    = "android.zhonghong.mcuservice.StateHelper";
 
     private static Class<?> cls(String n) {
         try { return Class.forName(n); } catch (Throwable t) { return null; }
@@ -49,16 +48,10 @@ public class Mcu {
         return false;
     }
 
+    /** Which optional radio features exist: {"source":bool} (the Media/Radio/AUX switch). */
     public static String status() {
-        boolean light  = hasMethod(SETTINGS, "setLightColor");
         boolean source = hasMethod(SYSTEM, "setMcuSource") || hasMethod(SYSTEM, "setSource");
-        boolean acc    = hasMethod(SYSTEM, "isAccOn");
-        boolean rev    = cls(STATE) != null;
-        return "{\"light\":" + light + ",\"source\":" + source + ",\"acc\":" + acc + ",\"reverse\":" + rev + "}";
-    }
-
-    public static void setLightColor(int c) {
-        invokeStaticInt(SETTINGS, new String[]{"setLightColor"}, c);
+        return "{\"source\":" + source + "}";
     }
 
     public static void setSource(int n) {

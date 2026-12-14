@@ -1,10 +1,10 @@
 {
-    "versionCode":  27,
-    "versionName":  "2.16",
-    "nativeHash":  "f2a33a513b828e95d4234b516abf6b1bafcf75aedb2ee2193021c5f39a958aa2",
-    "apk":  "HubHome-27.apk",
-    "sha256":  "496ef3ff651f86ec8da6a1741e83cef59c5490ef4a21c5d3cfc3c422d952678d",
+    "versionCode":  28,
+    "versionName":  "2.17",
+    "nativeHash":  "256f7e19022b8cfd6e4d07942637c854fbe30e94b6517c04aa449620b345e134",
+    "apk":  "HubHome-28.apk",
+    "sha256":  "8b81e0528ed55a4901c847c3df2b08b3454517cb2b88aa2ba7f003da924177fe",
     "size":  136244,
-    "notes":  "Smoother Settings (Matrix pauses behind it), Car tab AA row fix, lighter brightness slider, 25 MB wallpaper limit, small speedups and cleanup.",
+    "notes":  "Real Wi-Fi status (hold 2.5 s for Wi-Fi settings), music-note now-playing icon, removed unused ACC chip and light colour swatches.",
     "uiRev":  0
 }

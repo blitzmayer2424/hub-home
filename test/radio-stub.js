@@ -24,6 +24,8 @@
     carApply:function(nightOn){ log('carApply('+nightOn+')'); },
     wakeTime:function(){ return String(st.wakeT); },
     volMax:function(){ return 39; },
+    wifiOn:function(){ return st.wifi!==false; },
+    openWifi:function(){ log('openWifi'); },
     simWake:function(){ H.nativeWake(); },
     sysInfo:function(){ return JSON.stringify({up:Date.now()-st.bootT,temp:57}); },
     memInfo:function(){ return JSON.stringify({avail:450,total:1000,low:false}); },
@@ -47,7 +49,6 @@
     checkUpdate:function(){ log('checkUpdate'); setTimeout(function(){ if(window.onUpd) window.onUpd({state:'none',msg:'Up to date (simulated)'}); },300); },
     installUpdate:function(){ log('installUpdate'); },
     mcuStatus:function(){ return '{}'; },
-    setLightColor:nop,
     setSource:nop
   };
 })();

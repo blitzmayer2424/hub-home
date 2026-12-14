@@ -80,6 +80,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() { Car.listener = null; super.onDestroy(); }
 
+    private boolean wifiConnected() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo ni = cm.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI);
+            return ni != null && ni.isConnected();
+        } catch (Exception e) { return true; }   // can't tell: don't show it as off
+    }
+    private final android.content.BroadcastReceiver wifiWatch = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (web != null) web.evaluateJavascript("window.onWifi&&window.onWifi(" + wifiConnected() + ")", null);
+        }
+    };
+
     // ---- brightness slider: save the final value once the finger stops (UI thread only) ----
     private int briPending = -1, briSaved = -1;
     private final Runnable briSave = new Runnable() { public void run() { saveBrightness(); } };
@@ -182,6 +195,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (web != null) web.removeCallbacks(briSave);
+        try { unregisterReceiver(wifiWatch); } catch (Exception ignored) {}
         saveBrightness();                       // left mid-drag: still save where the slider ended
         if (web != null) {
             web.loadUrl("javascript:window.hubPause&&window.hubPause()");
@@ -194,6 +208,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         clearWindowBrightness();
+        // Wi-Fi chip: Android tells us when the connection changes (only while we're in front)
+        try { registerReceiver(wifiWatch, new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION)); } catch (Exception ignored) {}
         if (web != null) {
             web.resumeTimers();
             web.onResume();
@@ -339,6 +355,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String wakeTime() { return String.valueOf(Car.wakeTime(MainActivity.this)); }
         /** Dev tab test: run exactly what the ignition-on broadcast runs. */
         @JavascriptInterface public void simWake() { Car.onWake(MainActivity.this); }
+        /** Wi-Fi chip: connected to Wi-Fi right now? */
+        @JavascriptInterface public boolean wifiOn() { return wifiConnected(); }
+        /** Wi-Fi chip held 2.5 s: Android's Wi-Fi settings. */
+        @JavascriptInterface public void openWifi() {
+            runOnUiThread(new Runnable(){ public void run(){
+                try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+            }});
+        }
         @JavascriptInterface public int volMax() { return Car.volumeMax(MainActivity.this); }
         /** Dev tab: {"up": ms since boot, "temp": chip degrees C or -1}. */
         @JavascriptInterface public String sysInfo() {
@@ -490,11 +514,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installUpdate() { updater.install(); }
 
-        // ---- MCU best-effort (reflection) ----
+        // ---- MCU best-effort (reflection): Media/Radio/AUX source ----
         @JavascriptInterface
         public String mcuStatus() { return Mcu.status(); }
-        @JavascriptInterface
-        public void setLightColor(int c) { Mcu.setLightColor(c); }
         @JavascriptInterface
         public void setSource(int n) { Mcu.setSource(n); }
     }

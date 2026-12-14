@@ -28,6 +28,10 @@
   .chip svg{width:16px;height:16px;}
   .chip.on{color:#8be38b;}
   .chip.hide{display:none;}
+  #wifiChip{transition:color .2s;}
+  #wifiChip .x{display:none;}
+  #wifiChip.off{opacity:.4;} #wifiChip.off .x{display:inline;}
+  #wifiChip.holding{color:var(--accent);opacity:1;transition:color 2.5s linear;}
   /* home pages: only the app grid slides; clock, media bar and background stay put */
   .pager{flex:1;position:relative;overflow:hidden;margin:22px 2px 6px;touch-action:pan-y;}
   .strip{display:flex;height:100%;will-change:transform;}
@@ -49,8 +53,8 @@
   .nowbar{display:flex;align-items:center;gap:14px;background:var(--tile);border:1px solid var(--line);
     border-radius:22px;padding:11px 15px;}
   .np{display:flex;align-items:center;gap:12px;min-width:200px;}
-  .art{width:46px;height:46px;border-radius:12px;background:#1DB954;display:flex;align-items:center;justify-content:center;flex:none;}
-  .art svg{width:24px;height:24px;color:#fff;}
+  .art{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none;}
+  .art svg{width:24px;height:24px;color:var(--accent);}
   .npmeta b{font-size:15px;font-weight:600;display:block;}
   .npmeta small{font-size:13px;color:var(--sub);}
   .npbtns{display:flex;align-items:center;gap:6px;}
@@ -162,9 +166,8 @@
       <div class="date" id="date"></div>
     </div>
     <div class="status">
-      <div class="chip on hide" id="accChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ACC on</div>
       <div class="gear" id="moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></div>
-      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M2 10a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg></div>
+      <div class="chip" id="wifiChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M2 10a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/><path class="x" d="M3 3l18 18"/></svg></div>
       <div class="gear" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.5a7 7 0 0 0-1.7 1l-2.3-1-2 3.5L5 12a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 1.7 1l.4 2.5h5l.4-2.5a7 7 0 0 0 1.7-1l2.3 1 2-3.5-2-1.5a7 7 0 0 0 .1-1z"/></svg></div>
     </div>
   </div>
@@ -174,8 +177,8 @@
 
   <div class="nowbar">
     <div class="np">
-      <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.86.2c-2.35-1.44-5.3-1.76-8.79-.96a.63.63 0 1 1-.28-1.22c3.8-.87 7.08-.5 9.72 1.12.3.18.4.57.2.86zm1.23-2.74a.78.78 0 0 1-1.08.26c-2.7-1.66-6.8-2.14-9.99-1.17a.78.78 0 1 1-.45-1.49c3.63-1.1 8.16-.57 11.26 1.33.37.22.49.7.26 1.07zm.1-2.85C14.74 8.94 9.4 8.76 6.3 9.7a.94.94 0 1 1-.54-1.8c3.56-1.08 9.46-.87 13.2 1.35a.94.94 0 0 1-.96 1.61z"/></svg></div>
-      <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist">Spotify</small></div>
+      <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17.5a3 3 0 1 1-2-2.83V5l10-2v11.5a3 3 0 1 1-2-2.83V7.4l-6 1.2z"/></svg></div>
+      <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist"></small></div>
     </div>
     <div class="npbtns">
       <div class="rb" onclick="media('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></div>
@@ -187,10 +190,6 @@
       <div class="toggle bright">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
         <input type="range" min="10" max="255" value="180" id="bright" oninput="setBright(this.value)">
-      </div>
-      <div class="toggle hide" id="colorTog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
-        <div class="swatches" id="sw"></div>
       </div>
       <div class="src hide" id="srcTog">
         <button class="sel" onclick="setSrc(0,this)">Media</button><button onclick="setSrc(1,this)">Radio</button><button onclick="setSrc(2,this)">AUX</button>
@@ -702,19 +701,25 @@
     };
   },{ drive:function(){}, wake:function(){}, open:function(){} });
 
-  /* ---- MCU best-effort: color + source ---- */
-  var mcu={};
+  /* ---- MCU best-effort: Media/Radio/AUX source switch (only shows if the radio supports it) ---- */
   safe('MCU',function(){
-  try{ if(has('mcuStatus')) mcu=JSON.parse(A.mcuStatus()); }catch(e){}
-  if(mcu.acc) document.getElementById('accChip').classList.remove('hide');
-  if(mcu.light) document.getElementById('colorTog').classList.remove('hide');
-  if(mcu.source) document.getElementById('srcTog').classList.remove('hide');
+    var mcu={}; try{ if(has('mcuStatus')) mcu=JSON.parse(A.mcuStatus()); }catch(e){}
+    if(mcu.source) document.getElementById('srcTog').classList.remove('hide');
+  });
 
-  var LIGHTS=[['#ff8a3d',1],['#ff5a5f',2],['#bf5af2',3],['#4d9bff',4],['#1DB954',5],['#ffffff',0]];
-  var sw=document.getElementById('sw');
-  LIGHTS.forEach(function(c,i){ var d=document.createElement('div'); d.className='sw'+(i===3?' sel':'');
-    d.style.background=c[0]; d.onclick=function(){ document.querySelectorAll('#sw .sw').forEach(function(x){x.classList.remove('sel');});
-      d.classList.add('sel'); if(has('setLightColor')) A.setLightColor(c[1]); }; sw.appendChild(d); });
+  /* ---- Wi-Fi chip: dim with a slash when not connected (Android tells us when it changes; no polling).
+     Hold it 2.5 s to open Android's Wi-Fi settings, so a bump can't open it. ---- */
+  safe('Wi-Fi',function(){
+    var c=document.getElementById('wifiChip'), t=0;
+    window.onWifi=function(on){ c.classList.toggle('off',!on); };
+    if(has('wifiOn')) window.onWifi(A.wifiOn());
+    function cancel(){ clearTimeout(t); t=0; c.classList.remove('holding'); }
+    c.addEventListener('pointerdown',function(){
+      if(!has('openWifi')) return;
+      c.classList.add('holding');
+      t=setTimeout(function(){ cancel(); A.openWifi(); },2500);
+    });
+    c.addEventListener('pointerup',cancel); c.addEventListener('pointerleave',cancel); c.addEventListener('pointercancel',cancel);
   });
   function setSrc(n,btn){ document.querySelectorAll('#srcTog button').forEach(function(x){x.classList.remove('sel');});
     btn.classList.add('sel'); if(has('setSource')) A.setSource(n); }
