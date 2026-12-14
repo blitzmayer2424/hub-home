@@ -13,7 +13,7 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **Quick controls:** a full-width brightness slider and a Wi-Fi status button (hold it to open Wi-Fi settings)
 - **Car tab:** startup volume every time the car turns on, night dimming on a schedule, a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
-- **Now playing** from any media app that supports Android media sessions
+- **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
 
 ## Updates
@@ -33,8 +33,6 @@ Updates are **manual only**. Hub Home never checks in the background. Go to **Se
 
 **Compatibility notes**
 - The APK is signed with the public AOSP platform test key that many Chinese-made head units (ATOTO and similar) use. On those units, updates install silently. On other devices, Hub Home still runs and updates still work, but Android will ask you to confirm each update.
-- Radio and source controls use ATOTO's built-in system service and won't do anything on other brands.
-
 ## Requests and bugs
 
 Got an idea or found a problem? Open an [issue](https://github.com/blitzmayer2424/hub-home/issues). Feature requests are welcome.

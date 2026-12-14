@@ -109,6 +109,19 @@ try {
             if ($txt -match ('PRIVATE' + ' KEY-') -or $txt.Contains($privB64)) { git reset | Out-Null; throw "BLOCKED: $f contains key material" }
         }
     }
+    # HARD GUARD 2: no private data in the public repo. The patterns live OUTSIDE the repo
+    # (devtools\tools\private-patterns.txt) so the list itself never goes public. Missing list = blocked.
+    $patFile = (Resolve-Path "$PSScriptRoot\..\..").Path + '\tools\private-patterns.txt'
+    if (-not (Test-Path $patFile)) { git reset | Out-Null; throw "BLOCKED: $patFile is missing" }
+    $pats = Get-Content $patFile | % { $_.Trim() } | ? { $_ -and -not $_.StartsWith('#') }
+    $added = git diff --cached -U0 --no-color -- . ':(exclude)ota/*'   # ota/ = hashes, signatures and a copy of index.html (scanned via src/) | ? { $_.StartsWith('+') -and -not $_.StartsWith('+++') }
+    foreach ($line in $added) {
+        foreach ($p in $pats) {
+            if ($line.IndexOf($p, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                git reset | Out-Null; throw "BLOCKED: private text '$p' in: $($line.Substring(0, [Math]::Min(120, $line.Length)))"
+            }
+        }
+    }
     git commit -m "Release $tag" -m $Notes | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'git commit failed' }
     git push -u origin main
