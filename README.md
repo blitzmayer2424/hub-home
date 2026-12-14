@@ -2,17 +2,19 @@
 
 An ultralight dashboard app for Android car head units. Free, no ads, no tracking, no accounts.
 
-Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**. The whole app is about **115 KB**.
+Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**. The whole app is about **140 KB**.
 
 ## Features
 
 - Clean dark home screen inspired by One UI 7: big clock, rounded app tiles, and a "Now Bar" with media controls
-- **Your apps, your order:** show up to 10 apps on the home screen
-- **Backgrounds:** your own wallpaper, built-in presets, solid dark, or an animated Matrix rain (adjustable frame rate and fall speed)
-- **Accent colors** for highlights and controls
-- **Quick controls:** brightness slider and Media / Radio / AUX source switch (on supported ATOTO units)
+- **Your apps, your order:** up to 3 pages of 10 apps. Swipe between pages, long-press a tile for App info
+- **Backgrounds:** your own picture (up to 25 MB), solid dark, or an animated Matrix rain (adjustable frame rate and fall speed)
+- **Accent colors** and an adjustable size for the top-right buttons
+- **Quick controls:** brightness slider, a Wi-Fi status button (hold it to open Wi-Fi settings) and a Media / Radio / AUX source switch (on supported ATOTO units)
+- **Car tab:** startup volume every time the car turns on, night dimming on a schedule, a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
 - **Now playing** from any media app that supports Android media sessions
+- **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
 
 ## Updates
 
@@ -20,14 +22,14 @@ Updates are **manual only**. Hub Home never checks in the background. Go to **Se
 
 - Every update is **signed by the developer's key**, and the app refuses anything that isn't. Tampered files, fake updates, downgrades and corrupted downloads are rejected.
 - Interrupted downloads **resume** where they left off.
-- **UI-only updates** (about 30 KB) apply instantly with no reinstall. If a new UI fails to start, Hub Home **rolls back by itself** to the built-in one.
+- **UI-only updates** (about 65 KB) apply instantly with no reinstall. If a new UI fails to start, Hub Home **rolls back by itself** to the built-in one.
 - Updates come only from this GitHub repository.
 
 ## Install
 
 1. Download `HubHome-*.apk` from the [latest release](https://github.com/blitzmayer2424/hub-home/releases/latest).
 2. Open it on the head unit with a file manager and allow installing it.
-3. Open **Hub Home** from your app list. It runs as a normal app, not a replacement launcher, so your stock home screen stays untouched.
+3. Open **Hub Home** from your app list. You can use it as a normal app, or press Home and pick **Hub Home → Always** to make it your home screen. The stock launcher stays installed, so you can switch back anytime (Android Settings → Apps → Hub Home → Clear defaults).
 
 **Compatibility notes**
 - The APK is signed with the public AOSP platform test key that many Chinese-made head units (ATOTO and similar) use. On those units, updates install silently. On other devices, Hub Home still runs and updates still work, but Android will ask you to confirm each update.
