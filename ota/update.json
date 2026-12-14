@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":33,"versionName":"2.22","apk":"HubHome-33.apk","sha256":"9f107386087c9f2099dec9bf94420eebbb26a51899debbfb93d0169870c7000b","size":140340,"notes":"Install timeline: what the system does between the swap and the updated signal."}
+{"package":"com.three.launcher","versionCode":34,"versionName":"2.23","apk":"HubHome-34.apk","sha256":"f3429dd5765802c48ef19afe94143fa7a87b4b5ef9cfc39fdc43197fb5118cb0","size":136244,"notes":"Dev: clean install breakdown + list of apps woken during the update; raw log dump removed."}

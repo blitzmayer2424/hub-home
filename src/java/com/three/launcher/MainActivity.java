@@ -157,90 +157,54 @@ public class MainActivity extends Activity {
             java.lang.Process lp = Runtime.getRuntime().exec(new String[]{ "logcat", "-d", "-v", "time" });
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(lp.getInputStream()));
             String me = getPackageName(), line;
-            long begin = -1, end = -1, took = -1, first = -1;
-            int total = 0, inWin = 0;
-            java.util.HashMap<String, Integer> tags = new java.util.HashMap<String, Integer>();   // who logs the most
-            java.util.HashMap<String, String> sample = new java.util.HashMap<String, String>();   // one example line per tag
-            java.util.ArrayList<String> steps = new java.util.ArrayList<String>();                  // install timeline
-            java.util.ArrayList<String> gap = new java.util.ArrayList<String>();                    // what the system does in the slow part
-            java.util.regex.Pattern tookP = java.util.regex.Pattern.compile("dex2oat took ([0-9.]+)(ms|s)");
+            long parse = -1, parsed = -1, swap = -1;
+            // Android's own install steps (PackageManager), then every app it starts while announcing the change
+            java.util.regex.Pattern startP = java.util.regex.Pattern.compile("Start proc \\d+:([^/ ]+)/\\S+ for (.+)$");
+            java.util.LinkedHashMap<String, String> woke = new java.util.LinkedHashMap<String, String>();
+            java.util.ArrayList<String[]> starts = new java.util.ArrayList<String[]>();   // {time, name, reason}
             while ((line = r.readLine()) != null) {
-                total++;
                 long t = logTime(line);
-                if (t > 0 && first < 0) first = t;
-                if (t < t0 - 2000 || t > t1 + 2000) continue;               // only this update's window
-                inWin++;
-                String tag = logTag(line);
-                if (tag != null) { Integer n = tags.get(tag); tags.put(tag, n == null ? 1 : n + 1); if (n == null) sample.put(tag, line); }
-                boolean dex = line.contains("dex2oat") || line.contains("dexopt") || line.contains("DexInv") || line.contains("PACKAGE_REPLACED")
-                    || (tag != null && tag.equals("installd"));
-                boolean ours = line.contains(me);
-                // the gap: after Android has swapped the app in, until the "updated" signal reaches the new Hub Home
-                if (t > t0 + 2500 && t <= t1 && tag != null && gap.size() < 400 && line.length() > 19
-                        && (dex || tag.equals("ActivityManager") || tag.equals("PackageManager") || tag.equals("BroadcastQueue")
-                            || tag.equals("installd") || tag.equals("dex2oat") || tag.equals("ActivityThread") && !ours)
-                        && !line.contains("BufferQueue")) {
-                    String msg = line.substring(19);
-                    if (msg.length() > 110) msg = msg.substring(0, 110);
-                    gap.add(String.format(java.util.Locale.US, "%+.2fs %s", (t - t0) / 1000.0, msg));
+                if (t < t0 - 2000 || t > t1 + 500) continue;                // only this update
+                if (line.contains(me)) {
+                    if (parse < 0 && line.contains("Start parsing apk")) parse = t;
+                    else if (parsed < 0 && line.contains("Parsing done for apk")) parsed = t;
+                    else if (swap < 0 && line.contains("Renaming") ) swap = t;
                 }
-                if ((dex || ours) && steps.size() < 400 && line.length() > 19) {
-                    String msg = line.substring(19);
-                    if (msg.length() > 110) msg = msg.substring(0, 110);
-                    steps.add(String.format(java.util.Locale.US, "%+.2fs %s", (t - t0) / 1000.0, msg));
-                }
-                if (begin < 0 && dex && ours) begin = t;
-                java.util.regex.Matcher m = tookP.matcher(line);
-                if (end < 0 && m.find()) {
-                    end = t;
-                    double d = Double.parseDouble(m.group(1));
-                    took = Math.round("ms".equals(m.group(2)) ? d : d * 1000);
+                if (t <= t1 && line.contains("Start proc")) {
+                    java.util.regex.Matcher m = startP.matcher(line);
+                    if (m.find()) {
+                        String why = m.group(2).startsWith("content provider") ? "provider" : m.group(2).split(" ")[0];
+                        starts.add(new String[]{ String.valueOf(t), m.group(1), why });
+                    }
                 }
             }
             r.close(); lp.destroy();
             org.json.JSONObject u = new org.json.JSONObject(base);
-            if (end > 0 && took >= 0) {
-                long b = begin > 0 && begin <= end ? begin : end - took;
-                u.put("pre", Math.max(0, b - t0)); u.put("dex", end - b); u.put("post", Math.max(0, t1 - end));
+            u.remove("log");
+            if (parse > 0 && parsed >= parse && swap >= parsed) {
+                u.put("pre", parse - t0);                 // hand-off -> Android starts reading the new APK (copy)
+                u.put("dex", swap - parse);               // read + compile + checks, until the new version is put in place
+                u.put("post", Math.max(0, t1 - swap));    // Android announcing "an app changed" to every listening app
             } else u.put("pre", -2);
-            // timeline + top log spammers, so we can see where the time goes either way
+            for (String[] st : starts) {
+                long t = Long.parseLong(st[0]);
+                if (swap > 0 && t < swap) continue;      // only the wait after the swap
+                if (st[1].equals(me) || woke.containsKey(st[1])) continue;
+                woke.put(st[1], String.format(java.util.Locale.US, "%s (%+.1fs, %s)", st[1], (t - t0) / 1000.0, st[2]));
+            }
             StringBuilder sb = new StringBuilder();
-            sb.append(total).append(" log lines (oldest ").append(first > 0 ? String.format(java.util.Locale.US, "%+.1fs", (first - t0) / 1000.0) : "?")
-              .append("), ").append(inWin).append(" during the install. Times are from the hand-off to Android (+0.00s); done at ")
-              .append(String.format(java.util.Locale.US, "%+.2fs", (t1 - t0) / 1000.0)).append(".");
-            java.util.ArrayList<java.util.Map.Entry<String, Integer>> top = new java.util.ArrayList<java.util.Map.Entry<String, Integer>>(tags.entrySet());
-            java.util.Collections.sort(top, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() {
-                public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); }
-            });
-            sb.append("\nMost log lines: ");
-            for (int i = 0; i < top.size() && i < 3; i++) sb.append(i > 0 ? ", " : "").append(top.get(i).getKey()).append(" ").append(top.get(i).getValue());
-            if (!top.isEmpty()) {
-                String ex = sample.get(top.get(0).getKey());
-                if (ex != null && ex.length() > 19) { ex = ex.substring(19); sb.append("\nTop example: ").append(ex.length() > 120 ? ex.substring(0, 120) : ex); }
-            }
-            // Android's own install steps (first few), then the slow part
-            for (int i = 0; i < steps.size() && i < 4; i++) sb.append("\n").append(steps.get(i));
-            sb.append("\n--- after the swap: ").append(gap.size()).append(" system events until the updated signal ---");
-            for (int i = 0; i < gap.size(); i++) {
-                if (i == 10 && gap.size() > 20) { sb.append("\n... ").append(gap.size() - 20).append(" more ..."); i = gap.size() - 10; }
-                sb.append("\n").append(gap.get(i));
-            }
-            u.put("log", sb.toString());
+            sb.append(woke.size()).append(woke.size() == 1 ? " app" : " apps").append(" started while Android announced the update");
+            int i = 0;
+            for (String w : woke.values()) { if (i++ >= 20) { sb.append("\n...and ").append(woke.size() - 20).append(" more"); break; } sb.append("\n").append(w); }
+            u.put("woke", sb.toString());
             updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
         } catch (Exception e) {
             try {
                 org.json.JSONObject u = new org.json.JSONObject(base);
-                u.put("pre", -2); u.put("log", "log read failed: " + e);
+                u.put("pre", -2); u.put("woke", "log read failed: " + e);
                 updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
             } catch (Exception ignored) {}
         }
-    }
-
-    /** "12-14 05:00:54.923 I/PackageManager(  637): ..." -> "PackageManager", or null. */
-    private static String logTag(String line) {
-        if (line.length() < 22 || line.charAt(20) != '/') return null;
-        int p = line.indexOf('(', 21);
-        return p > 21 ? line.substring(21, p).trim() : null;
     }
     /** "12-14 05:40:01.123 ..." (logcat -v time, local time, no year) -> epoch ms, or -1. */
     private static long logTime(String line) {
