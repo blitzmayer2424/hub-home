@@ -1,10 +1,10 @@
 {
-    "versionCode":  34,
-    "versionName":  "2.23",
-    "nativeHash":  "1f0694af7e814acd66efbc19f3b36131ad03ec15280d3908e89354f097c56ec7",
-    "apk":  "HubHome-34.apk",
-    "sha256":  "f3429dd5765802c48ef19afe94143fa7a87b4b5ef9cfc39fdc43197fb5118cb0",
-    "size":  136244,
-    "notes":  "Dev: clean install breakdown + list of apps woken during the update; raw log dump removed.",
+    "versionCode":  35,
+    "versionName":  "2.24",
+    "nativeHash":  "fedc28d1155e1e0574f34cde79db445391e69053981801280a37573c13d7e1f1",
+    "apk":  "HubHome-35.apk",
+    "sha256":  "69f6f3cc9620d38e2f477a1446baade371de3ac3c2dd9f1b523fa0fb5dcb87b3",
+    "size":  140340,
+    "notes":  "Dev: Background extras switches for ADUPS and Google Partner Setup (reversible).",
     "uiRev":  0
 }

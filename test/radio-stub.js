@@ -26,6 +26,8 @@
     volMax:function(){ return 39; },
     wifiOn:function(){ return st.wifi!==false; },
     openWifi:function(){ log('openWifi'); },
+    listExtras:function(){ var e=st.extras||(st.extras={'com.adups.fota':true,'com.adups.fota.sysoper':true,'com.google.android.partnersetup':true}); return JSON.stringify(Object.keys(e).map(function(k){ return {pkg:k,label:k.split('.').pop(),on:e[k]}; })); },
+    setExtra:function(p,on){ log('setExtra '+p+' '+on); if(st.extras&&p in st.extras){ st.extras[p]=on; return on; } return !on; },
     simWake:function(){ H.nativeWake(); },
     sysInfo:function(){ return JSON.stringify({up:Date.now()-st.bootT,temp:57}); },
     memInfo:function(){ return JSON.stringify({avail:450,total:1000,low:false}); },

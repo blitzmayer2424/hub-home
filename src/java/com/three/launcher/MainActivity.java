@@ -80,6 +80,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() { Car.listener = null; super.onDestroy(); }
 
+    /** The only apps the Dev tab may switch off. */
+    private static boolean isExtra(String pkg) {
+        return pkg != null && (pkg.equals("com.adups.fota") || pkg.startsWith("com.adups.") || pkg.equals("com.google.android.partnersetup"));
+    }
+
     private boolean wifiConnected() {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -441,6 +446,36 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable(){ public void run(){
                 try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
             }});
+        }
+        /**
+         * Dev tab "Background extras": apps that slow updates down and aren't needed on this radio.
+         * Only ADUPS (com.adups.*) and Google Partner Setup can ever be switched here. Off = Android's
+         * own "Disable" (reversible, nothing is deleted).
+         */
+        @JavascriptInterface public String listExtras() {
+            org.json.JSONArray a = new org.json.JSONArray();
+            try {
+                PackageManager pm = getPackageManager();
+                for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(PackageManager.GET_DISABLED_COMPONENTS)) {
+                    if (!isExtra(ai.packageName)) continue;
+                    int st = pm.getApplicationEnabledSetting(ai.packageName);
+                    boolean on = st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT ? ai.enabled
+                               : st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("pkg", ai.packageName); o.put("label", String.valueOf(ai.loadLabel(pm))); o.put("on", on);
+                    a.put(o);
+                }
+            } catch (Exception ignored) {}
+            return a.toString();
+        }
+        /** Returns the new state (true = on), or the unchanged state if it couldn't switch. */
+        @JavascriptInterface public boolean setExtra(String pkg, boolean on) {
+            if (!isExtra(pkg)) return !on;
+            try {
+                getPackageManager().setApplicationEnabledSetting(pkg,
+                    on ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0);
+                return getPackageManager().getApplicationEnabledSetting(pkg) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER;
+            } catch (Exception e) { return !on; }
         }
         @JavascriptInterface public int volMax() { return Car.volumeMax(MainActivity.this); }
         /** Dev tab: {"up": ms since boot, "temp": chip degrees C or -1}. */

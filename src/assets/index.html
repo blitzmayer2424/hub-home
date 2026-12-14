@@ -316,6 +316,12 @@
     </div>
     <button class="sbtn" id="simWake" style="margin-right:8px;">Car woke up</button><button class="sbtn" id="simCold">Restart page</button>
   </div>
+  <div class="srow" id="extrasRow" style="display:none;">
+    <div style="flex:1;margin-right:16px;"><div class="lbl">Background extras</div>
+      <div class="desc">ATOTO's firmware updater (ADUPS) and Google Partner Setup get started every time an app updates, which slows updates down. Off = Android's own Disable: nothing is deleted, turn back on anytime.</div>
+      <div id="extrasList" style="margin-top:8px;"></div>
+    </div>
+  </div>
   <div class="srow" id="buildRow" style="cursor:default;">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
   </div>
@@ -841,6 +847,20 @@
   }
   document.getElementById('gear').onclick=openSettings;
   document.getElementById('sclose').onclick=closeSettings;
+  /* Dev tab: switch ADUPS / Partner Setup off and on (native only allows those packages) */
+  function showExtras(){
+    var row=document.getElementById('extrasRow'), box=document.getElementById('extrasList');
+    if(!has('listExtras')){ row.style.display='none'; return; }
+    var list=[]; try{ list=JSON.parse(A.listExtras()); }catch(e){}
+    row.style.display=list.length?'':'none'; box.innerHTML='';
+    list.forEach(function(x){
+      var r=document.createElement('div'); r.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:6px 0;';
+      r.innerHTML='<div><div style="font-size:14px">'+x.label.replace(/</g,'&lt;')+'</div><div class="desc">'+x.pkg+'</div></div>';
+      var t=document.createElement('div'); t.className='tgl'+(x.on?' on':'');
+      t.onclick=function(){ var want=!t.classList.contains('on'); var now=A.setExtra(x.pkg,want); t.classList.toggle('on',!!now); };
+      r.appendChild(t); box.appendChild(r);
+    });
+  }
   function devVisible(){ var d=document.querySelector('.tab[data-tab="dev"]'); return settingsOpen()&&d&&d.classList.contains('on'); }
   /* Dev tab: system memory, refreshed every 2 s while the Dev tab is showing */
   var memT=0;
@@ -892,7 +912,7 @@
     if(!quiet) setupTab(t);
   }
   function setupTab(t){
-    if(t==='dev') showPerf();
+    if(t==='dev'){ showPerf(); safe('extras',showExtras); }
     if(t==='car') CAR.open();
   }
   safe('settings tabs',function(){
