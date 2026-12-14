@@ -215,7 +215,7 @@
   </div>
   <div class="srow">
     <div><div class="lbl">Matrix frame rate</div><div class="desc">Rain speed stays the same; lower = calmer, lighter on the radio</div></div>
-    <div class="seg" id="rateSeg"><button data-f="24">24</button><button data-f="20">20</button><button data-f="18">18</button></div>
+    <div class="seg" id="rateSeg"><button data-f="30">30</button><button data-f="24">24</button><button data-f="20">20</button><button data-f="18">18</button></div>
   </div>
   <div class="srow">
     <div><div class="lbl">Matrix fall rate</div><div class="desc">How fast the rain falls: full speed down to 25% for park-and-chill</div></div>
@@ -643,7 +643,7 @@
       if(!running) return;
       raf=requestAnimationFrame(loop);
       if(!last){ last=t; fpsT=t; }
-      if(t-last<STEP-3) return;             // fps cap (24/20/18)
+      if(t-last<STEP-3) return;             // fps cap (30/24/20/18)
       last+=STEP; if(t-last>STEP*3) last=t;  // don't burst after a stall
       B.step(); F.step();
       if(showFps){ frames++; if(t-fpsT>=1000){ fpsEl.textContent=Math.round(frames*1000/(t-fpsT))+' fps'; frames=0; fpsT=t; } }
@@ -737,7 +737,7 @@
   function setFpsUi(on){ fpsOn=on; MX.setFps(on); document.getElementById('fpsBtn').textContent=on?'On':'Off'; }
   document.getElementById('fpsBtn').onclick=function(){ setFpsUi(!fpsOn); if(has('setPref')) A.setPref('fps',fpsOn?'1':'0'); };
 
-  var rate=+((has('getPref')&&A.getPref('rate'))||24); if([24,20,18].indexOf(rate)<0) rate=24;
+  var rate=+((has('getPref')&&A.getPref('rate'))||24); if([30,24,20,18].indexOf(rate)<0) rate=24;   /* first install = 24 */
   function setRate(f,save){
     rate=f; MX.setRate(f); if(save!==false && has('setPref')) A.setPref('rate',''+f);
     document.querySelectorAll('#rateSeg button').forEach(function(b){ b.classList.toggle('sel', +b.getAttribute('data-f')===f); });
