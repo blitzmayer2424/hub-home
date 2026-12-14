@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":17,"versionName":"2.6","apk":"HubHome-17.apk","sha256":"bc0853deb0a326e7bceac99ce713bb1b822c97f2a1fa0faa2ea3430753405555","size":123956,"notes":"Faster startup: app icons are cached instead of re-converted every launch."}
+{"package":"com.three.launcher","versionCode":18,"versionName":"2.7","apk":"HubHome-18.apk","sha256":"ff3a50b232ec7fbcb2acf5b6cce150fed39dc5c159b470edce822c5f21ff41e6","size":123956,"notes":"Faster startup: the app list loads instantly from a saved copy and refreshes quietly in the background."}

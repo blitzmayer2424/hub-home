@@ -89,7 +89,8 @@ public class MainActivity extends Activity {
             org.json.JSONObject l = new org.json.JSONObject();
             l.put("web", tWeb - tCreate); l.put("shell", tLoad - tWeb);
             l.put("page", tPage > 0 ? tPage - tLoad : -1); l.put("ready", now - tCreate);
-            l.put("all", msAll); l.put("nAll", nAll); l.put("apps", msApps); l.put("icons", nIcons);
+            l.put("all", msAll); l.put("nAll", nAll); l.put("fast", msFast);
+            l.put("lbl", msLabel); l.put("ico", msIcon); l.put("hit", icoHits); l.put("apps", msApps); l.put("icons", nIcons);
             if (js != null && js.length() < 2000) l.put("js", new org.json.JSONObject(js));
             SharedPreferences ota = updater.prefs();
             SharedPreferences.Editor e = ota.edit().putString("perfLaunch", l.toString());
@@ -254,33 +255,39 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String listAllApps() {
-            long pt = System.currentTimeMillis();
-            PackageManager pm = getPackageManager();
-            Intent main = new Intent(Intent.ACTION_MAIN, null);
-            main.addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> all = pm.queryIntentActivities(main, 0);
-            try { java.util.Collections.sort(all, new ResolveInfo.DisplayNameComparator(pm)); } catch (Exception e) {}
-            StringBuilder sb = new StringBuilder("[");
-            java.util.HashSet<String> seen = new java.util.HashSet<String>();
-            boolean first = true;
-            for (ResolveInfo ri : all) {
-                String pkg = ri.activityInfo.packageName;
-                if (pkg.equals(getPackageName())) continue;
-                if (!seen.add(pkg)) continue;
-                String label = String.valueOf(ri.loadLabel(pm)).replace("\\", " ").replace("\"", "'");
-                String icon = "";
-                icon = iconCached(ri, pm);
-                if (!first) sb.append(",");
-                first = false;
-                sb.append("{\"label\":\"").append(label).append("\",\"pkg\":\"").append(pkg)
-                  .append("\",\"icon\":\"").append(icon).append("\"}");
-            }
-            sb.append("]");
-            msAll += System.currentTimeMillis() - pt; nAll += seen.size();
-            return sb.toString();
-        }
+        public String listAllApps() { return buildAllApps(); }
 
+        /**
+         * Startup path: returns the saved app list instantly, then re-checks in the background and
+         * tells the page (window.onAppsChanged) only if something was installed/removed/renamed.
+         * No saved list yet (first run) = build it now, like listAllApps.
+         */
+        @JavascriptInterface
+        public String listAllAppsFast() {
+            long pt = System.currentTimeMillis();
+            final File f = new File(getFilesDir(), "apps.json");
+            String cached = null;
+            if (f.length() > 2) { try { cached = readFile(f); } catch (Exception ignored) {} }
+            if (cached != null && cached.startsWith("[") && cached.endsWith("]")) {
+                final String old = cached;
+                new Thread(new Runnable() { public void run() {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    try { Thread.sleep(2000); } catch (InterruptedException ignored) {}   // let startup finish first
+                    String fresh = buildAllApps();
+                    if (!fresh.equals(old)) {
+                        writeAtomic(f, fresh);
+                        web.post(new Runnable(){ public void run(){
+                            web.evaluateJavascript("window.onAppsChanged&&window.onAppsChanged()", null);
+                        }});
+                    }
+                }}).start();
+                msFast = System.currentTimeMillis() - pt;
+                return cached;
+            }
+            String fresh = buildAllApps();
+            writeAtomic(f, fresh);
+            return fresh;
+        }
         @JavascriptInterface
         public void launch(final String pkg) {
             runOnUiThread(new Runnable(){ public void run(){
@@ -397,11 +404,63 @@ public class MainActivity extends Activity {
         public void setSource(int n) { Mcu.setSource(n); }
     }
 
-    // ---------------- icon cache ----------------
-    // Converting icons to PNG is the slowest part of startup on the MT8127 (~25 ms each), so each
+    // ---------------- app list ----------------
+    private volatile long msFast = -1, msLabel, msIcon;
+    private volatile int icoHits;
+
+    /** All launchable apps (except us), sorted by name, as JSON with base64 icons. Labels are loaded once. */
+    private String buildAllApps() {
+        long pt = System.currentTimeMillis();
+        PackageManager pm = getPackageManager();
+        Intent main = new Intent(Intent.ACTION_MAIN, null);
+        main.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> all = pm.queryIntentActivities(main, 0);
+        final java.util.HashMap<ResolveInfo, String> names = new java.util.HashMap<ResolveInfo, String>();
+        List<ResolveInfo> keep = new ArrayList<ResolveInfo>();
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        long tl = System.currentTimeMillis();
+        for (ResolveInfo ri : all) {
+            String pkg = ri.activityInfo.packageName;
+            if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+            names.put(ri, String.valueOf(ri.loadLabel(pm)));
+            keep.add(ri);
+        }
+        java.util.Collections.sort(keep, new java.util.Comparator<ResolveInfo>() {
+            public int compare(ResolveInfo a, ResolveInfo b) { return names.get(a).compareToIgnoreCase(names.get(b)); }
+        });
+        long ti = System.currentTimeMillis();
+        int hits = 0;
+        org.json.JSONArray arr = new org.json.JSONArray();
+        for (ResolveInfo ri : keep) {
+            String[] hit = new String[1];
+            String icon = iconCached(ri, pm, hit);
+            if (hit[0] != null) hits++;
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("label", names.get(ri)); o.put("pkg", ri.activityInfo.packageName); o.put("icon", icon);
+                arr.put(o);
+            } catch (Exception ignored) {}
+        }
+        long done = System.currentTimeMillis();
+        msLabel = ti - tl; msIcon = done - ti; icoHits = hits;
+        msAll = done - pt; nAll = keep.size();
+        return arr.toString();
+    }
+
+    private static void writeAtomic(File f, String s) {
+        try {
+            File tmp = new File(f.getPath() + ".tmp");
+            FileOutputStream out = new FileOutputStream(tmp);
+            out.write(s.getBytes("UTF-8")); out.close();
+            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f); }
+        } catch (Exception ignored) {}
+    }
+
+    // ---------------- icon cache ----------------    // Converting icons to PNG is the slowest part of startup on the MT8127 (~25 ms each), so each
     // icon is converted once and kept in cacheDir/icons, keyed by the app's APK file timestamp:
     // if that app updates, its key changes and the icon is regenerated. Any failure = convert fresh.
-    private String iconCached(ResolveInfo ri, PackageManager pm) {
+    private String iconCached(ResolveInfo ri, PackageManager pm) { return iconCached(ri, pm, new String[1]); }
+    private String iconCached(ResolveInfo ri, PackageManager pm, String[] hit) {
         String pkg = ri.activityInfo.packageName;
         String cls = ri.activityInfo.name;
         long stamp = 0;
@@ -410,7 +469,7 @@ public class MainActivity extends Activity {
         String key = (pkg + "_" + Integer.toHexString(cls.hashCode()) + "_" + stamp).replaceAll("[^A-Za-z0-9._-]", "_");
         File f = new File(dir, key);
         if (stamp > 0 && f.length() > 0) {
-            try { String s = readFile(f); if (s.length() > 0) return s; } catch (Exception ignored) {}
+            try { String s = readFile(f); if (s.length() > 0) { hit[0] = "y"; return s; } } catch (Exception ignored) {}
         }
         String b64 = "";
         try { b64 = iconB64(ri.loadIcon(pm)); } catch (Exception e) { return ""; }

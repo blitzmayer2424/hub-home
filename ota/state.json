@@ -1,10 +1,10 @@
 {
-    "versionCode":  17,
-    "versionName":  "2.6",
-    "nativeHash":  "167637bfbf95ce1f4f57dda1e1fcfc03bd0b12c58fde1a19088d8a63e8a8fe31",
-    "apk":  "HubHome-17.apk",
-    "sha256":  "bc0853deb0a326e7bceac99ce713bb1b822c97f2a1fa0faa2ea3430753405555",
+    "versionCode":  18,
+    "versionName":  "2.7",
+    "nativeHash":  "7522f92e55066ec2a1ede37904c94e07e043f03bf251e77ae18e0174aa6acb61",
+    "apk":  "HubHome-18.apk",
+    "sha256":  "ff3a50b232ec7fbcb2acf5b6cce150fed39dc5c159b470edce822c5f21ff41e6",
     "size":  123956,
-    "notes":  "Faster startup: app icons are cached instead of re-converted every launch.",
+    "notes":  "Faster startup: the app list loads instantly from a saved copy and refreshes quietly in the background.",
     "uiRev":  0
 }

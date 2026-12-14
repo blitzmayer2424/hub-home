@@ -311,7 +311,8 @@
   var ALL=[], AMAP={};
   function fetchAll(){
     ALL=[];
-    if(has('listAllApps')){ try{ ALL=JSON.parse(A.listAllApps()); }catch(e){} }
+    if(has('listAllAppsFast')){ try{ ALL=JSON.parse(A.listAllAppsFast()); }catch(e){} }
+    if(!ALL.length && has('listAllApps')){ try{ ALL=JSON.parse(A.listAllApps()); }catch(e){} }
     if(!ALL.length && has('listApps')){ try{ ALL=JSON.parse(A.listApps()); }catch(e){} }
     if(!ALL.length) ALL=DEMO;
     AMAP={}; ALL.forEach(function(a){ AMAP[a.pkg]=a; });
@@ -360,6 +361,8 @@
     });
   }
   function loadApps(){ fetchAll(); renderGrid(); renderPicker(); }
+  /* native re-checked the app list in the background and found a change */
+  window.onAppsChanged=function(){ loadApps(); };
 
   /* ---- media (MediaSession via bridge; demo otherwise) ---- */
   function media(cmd){ if(has('media')) A.media(cmd); }
@@ -604,7 +607,7 @@
     function s(ms){ return ms<0?'?':(ms/1000).toFixed(ms<10000?2:1)+'s'; }
     var l=p.launch, u=p.update;
     if(l) document.getElementById('perfL').textContent='Last launch: '+s(l.ready)+' total = WebView '+s(l.web)+' · page load '+s(l.page)
-      +' · app list '+s(l.all)+' ('+l.nAll+' icons) + '+s(l.apps)+' ('+l.icons+')'+(l.js?' · script '+s(l.js.pre)+'/'+s(l.js.apps)+'/'+s(l.js.post):'');
+      +' · app list '+(l.fast>=0?s(l.fast)+' (saved list)':s(l.all)+' ('+l.nAll+' apps: names '+s(l.lbl)+', icons '+s(l.ico)+', '+l.hit+' cached)')+(l.js?' · script '+s(l.js.pre)+'/'+s(l.js.apps)+'/'+s(l.js.post):'');
     if(u) document.getElementById('perfU').textContent='Last update: '+s(u.total)+' total = install+compile '+s(u.install)
       +' · reopen signal '+s(u.signal)+' · app start '+s(u.start);
   }
