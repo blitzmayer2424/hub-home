@@ -318,6 +318,17 @@ public class MainActivity extends Activity {
             writeAtomic(f, fresh);
             return fresh;
         }
+        /** Dev tab: system RAM in MB, {"avail":..,"total":..,"low":bool}. */
+        @JavascriptInterface
+        public String memInfo() {
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                return "{\"avail\":" + (mi.availMem >> 20) + ",\"total\":" + (mi.totalMem >> 20) + ",\"low\":" + mi.lowMemory + "}";
+            } catch (Exception e) { return "{}"; }
+        }
+
         /** Long-press on a tile: Android's "App info" page for that app. */
         @JavascriptInterface
         public void appInfo(String id) {

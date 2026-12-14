@@ -1,10 +1,10 @@
 {
-    "versionCode":  21,
-    "versionName":  "2.10",
-    "nativeHash":  "f1044a58da96d4a6450bb6df2cd02d977a2afba7bac99fb2e9dfc1a9a1ba8c0d",
-    "apk":  "HubHome-21.apk",
-    "sha256":  "dcce8be486cabfdc37eaf93b8103c18b66060a414bccaf17f9ad10dca81e5320",
+    "versionCode":  22,
+    "versionName":  "2.11",
+    "nativeHash":  "d2b92dc0d1da35ea251f8f037859b3252ed6b876a2a3add82576245895448bca",
+    "apk":  "HubHome-22.apk",
+    "sha256":  "3cc0a0aff5ec2c2d2c2fac0111cafecb508deb88c6f10004f3eed3b643feb638",
     "size":  128052,
-    "notes":  "Apps with more than one icon (like Bluetooth + Bluetooth Music) now show each icon in the picker.",
-    "uiRev":  2
+    "notes":  "Dev tab: live memory readout (used / available).",
+    "uiRev":  0
 }

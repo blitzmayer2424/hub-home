@@ -271,6 +271,7 @@
     <div><div class="lbl">Performance</div>
       <div class="desc" id="perfL">No launch logged yet</div>
       <div class="desc" id="perfU" style="margin-top:3px;">No update logged yet</div>
+      <div class="desc" id="perfM" style="margin-top:3px;display:none;"></div>
     </div>
   </div>
   <div class="srow" id="buildRow" style="cursor:default;">
@@ -684,9 +685,22 @@
   /* ---- settings sheet ---- */
   document.getElementById('gear').onclick=function(){ document.getElementById('settings').classList.add('open'); };
   document.getElementById('sclose').onclick=function(){ document.getElementById('settings').classList.add('open')&&0; document.getElementById('settings').classList.remove('open'); };
-  /* Dev tab > Performance: timings saved by the app on the last launch / last self-update */
+  /* Dev tab: system memory, refreshed every 2 s while the Dev tab is showing */
+  var memT=0;
+  function showMem(){
+    var el=document.getElementById('perfM'); if(!has('memInfo')) return;
+    var m; try{ m=JSON.parse(A.memInfo()); }catch(e){ return; }
+    if(!m.total) return;
+    el.style.display=''; el.textContent='Memory: '+(m.total-m.avail)+' MB used · '+m.avail+' MB available (of '+m.total+' MB)'+(m.low?' · LOW':'');
+    clearTimeout(memT);
+    memT=setTimeout(function(){
+      var s=document.getElementById('settings'), d=document.querySelector('.tab[data-tab="dev"]');
+      if(s.classList.contains('open')&&d&&d.classList.contains('on')) showMem();
+    },2000);
+  }  /* Dev tab > Performance: timings saved by the app on the last launch / last self-update */
   function showPerf(){
     if(!has('perfInfo')){ document.getElementById('perfRow').style.display='none'; return; }
+    showMem();
     var p; try{ p=JSON.parse(A.perfInfo()); }catch(e){ return; }
     function s(ms){ return ms<0?'?':(ms/1000).toFixed(ms<10000?2:1)+'s'; }
     var l=p.launch, u=p.update;
