@@ -1,10 +1,10 @@
 {
-    "versionCode":  35,
-    "versionName":  "2.24",
-    "nativeHash":  "fedc28d1155e1e0574f34cde79db445391e69053981801280a37573c13d7e1f1",
-    "apk":  "HubHome-35.apk",
-    "sha256":  "69f6f3cc9620d38e2f477a1446baade371de3ac3c2dd9f1b523fa0fb5dcb87b3",
+    "versionCode":  36,
+    "versionName":  "2.25",
+    "nativeHash":  "669460b784d25c2414019e8dd2d3468657770860ce90bdb62061361851d036ee",
+    "apk":  "HubHome-36.apk",
+    "sha256":  "0b9093197633a1bd53ce9614ca836fe77d53c86e65c97cd870946bc780b6f6e1",
     "size":  140340,
-    "notes":  "Dev: Background extras switches for ADUPS and Google Partner Setup (reversible).",
-    "uiRev":  4
+    "notes":  "Play button and DJ cat now follow real playback: Headunit Revived always says \u0027stopped\u0027, so Hub also checks whether music is actually playing.",
+    "uiRev":  0
 }

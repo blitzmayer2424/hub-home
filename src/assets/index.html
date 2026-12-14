@@ -184,7 +184,7 @@
     </div>
     <div class="npbtns">
       <div class="rb" onclick="media('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></div>
-      <div class="rb play" onclick="media('play')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="rb play" onclick="media('play')"><svg viewBox="0 0 24 24" fill="currentColor"><path id="npIcon" d="M8 5v14l11-7z"/></svg></div>
       <div class="rb" onclick="media('next')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg></div>
     </div>
     </div>
@@ -515,13 +515,15 @@
   window.onAppsChanged=function(){ loadApps(); };
 
   /* ---- media (MediaSession via bridge; demo otherwise) ---- */
-  function media(cmd){ if(has('media')) A.media(cmd); }
+  function media(cmd){ if(has('media')) A.media(cmd); setTimeout(function(){ safe('media',refreshNP); },900); }
   var npPlaying=false;
   function refreshNP(){
     if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
-      document.getElementById('npTitle').textContent=np.title||'Not playing';
+      npPlaying=np.playing===true;
+      document.getElementById('npTitle').textContent=np.title||(npPlaying?'Playing':'Not playing');
       document.getElementById('npArtist').textContent=np.artist||'';
-      npPlaying=np.playing===true; }catch(e){} }
+      document.getElementById('npIcon').setAttribute('d', npPlaying?'M7 5h4v14H7zm6 0h4v14h-4z':'M8 5v14l11-7z');   /* pause while playing */
+    }catch(e){} }
   }
   setInterval(function(){ safe('media',refreshNP); },4000); safe('media',refreshNP);
 

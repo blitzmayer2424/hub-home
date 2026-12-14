@@ -60,8 +60,14 @@ public class Mcu {
         }
     }
 
-    /** {"title","artist","playing"} of the active media session (a playing one is preferred), or {}. */
+    /** {"title","artist","playing"} of the active media session (a playing one is preferred), or {}.
+     *  Headunit Revived (wireless AA) always reports its session as STOPPED with fixed text
+     *  ("Android Auto" / "Connected"), even while music plays. So "playing" is also true whenever
+     *  Android says music is actually coming out (AudioManager.isMusicActive). */
     public static String nowPlaying(Context ctx) {
+        boolean soundOut = false;
+        try { soundOut = ((android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); }
+        catch (Throwable t) { /* keep false */ }
         try {
             MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
             List<MediaController> list = msm.getActiveSessions(null);
@@ -86,10 +92,10 @@ public class Mcu {
                 String artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
                 o.put("title", title == null ? "" : title);
                 o.put("artist", artist == null ? "" : artist);
-                o.put("playing", ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING);
+                o.put("playing", soundOut || (ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING));
                 return o.toString();
             }
         } catch (Throwable t) { /* no permission or no session */ }
-        return "{}";
+        return soundOut ? "{\"title\":\"\",\"artist\":\"\",\"playing\":true}" : "{}";
     }
 }
