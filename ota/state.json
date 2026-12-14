@@ -1,10 +1,10 @@
 {
-    "versionCode":  40,
-    "versionName":  "2.29",
-    "nativeHash":  "a0aacc5b6c1cd2cdc9e9342b38d734b3d3a984d7761b26e0749154ea96cc10b4",
-    "apk":  "HubHome-40.apk",
-    "sha256":  "fefc6d22c6cc8e35e7b4dfd9bd5ebc0fbbebce31ec405f1da6bb155eb59ddee9",
+    "versionCode":  41,
+    "versionName":  "2.30",
+    "nativeHash":  "1455c274f538fb116024c0c38571853c57d2172bb0b483912a79e61d9c0fe379",
+    "apk":  "HubHome-41.apk",
+    "sha256":  "1f516cee705d3d71e3b324df74074cb2d5c8aa49f324a8230ac7ba772d6440fc",
     "size":  148596,
-    "notes":  "Hub Keyboard: a tiny optional on-screen keyboard (about 6 MB, no Google services) with big car-friendly keys in your accent color. Turn it on in Android Settings \u003e Language \u0026 input. Hub keeps it selected after updates and restarts, and never overrides you if you pick another keyboard.",
+    "notes":  "Background extras (Settings \u003e Dev) can now also switch off Gboard, Gmail and Play Store, one switch each. Off = Android\u0027s own Disable: nothing is deleted, turn back on anytime. Keep at least one keyboard on.",
     "uiRev":  0
 }

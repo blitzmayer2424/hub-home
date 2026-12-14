@@ -85,9 +85,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() { Car.listener = null; Media.unwatch(); super.onDestroy(); }
 
-    /** The only apps the Dev tab may switch off. */
+    /** The only apps the Dev tab may switch off. NEVER add com.google.android.webview (Hub's own engine)
+     *  or Play services here without testing: Gboard/Gmail/Play Store are de-Google stage 2. */
     private static boolean isExtra(String pkg) {
-        return pkg != null && (pkg.equals("com.adups.fota") || pkg.startsWith("com.adups.") || pkg.equals("com.google.android.partnersetup"));
+        return pkg != null && (pkg.equals("com.adups.fota") || pkg.startsWith("com.adups.") || pkg.equals("com.google.android.partnersetup")
+            || pkg.equals("com.google.android.inputmethod.latin")    // Gboard (Hub Keyboard replaces it)
+            || pkg.equals("com.google.android.gm")                   // Gmail
+            || pkg.equals("com.android.vending"));                   // Play Store
     }
 
     private boolean wifiConnected() {
