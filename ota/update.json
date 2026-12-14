@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":16,"versionName":"2.5","apk":"HubHome-16.apk","sha256":"b9ccee654dd4de46b031c1815f448f5c4baef7f9b3bd044ad1383644f367373e","size":123956,"notes":"Performance logging (Dev tab) to find what makes startup slow."}
+{"package":"com.three.launcher","versionCode":17,"versionName":"2.6","apk":"HubHome-17.apk","sha256":"bc0853deb0a326e7bceac99ce713bb1b822c97f2a1fa0faa2ea3430753405555","size":123956,"notes":"Faster startup: app icons are cached instead of re-converted every launch."}

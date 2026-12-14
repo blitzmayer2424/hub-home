@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
                 String label = String.valueOf(ri.loadLabel(pm)).replace("\\", " ").replace("\"", "'");
                 String pkg = ri.activityInfo.packageName;
                 String icon = "";
-                try { icon = iconB64(ri.loadIcon(pm)); } catch (Exception e) {}
+                icon = iconCached(ri, pm);
                 if (i > 0) sb.append(",");
                 sb.append("{\"label\":\"").append(label).append("\",\"pkg\":\"").append(pkg)
                   .append("\",\"icon\":\"").append(icon).append("\"}");
@@ -270,7 +270,7 @@ public class MainActivity extends Activity {
                 if (!seen.add(pkg)) continue;
                 String label = String.valueOf(ri.loadLabel(pm)).replace("\\", " ").replace("\"", "'");
                 String icon = "";
-                try { icon = iconB64(ri.loadIcon(pm)); } catch (Exception e) {}
+                icon = iconCached(ri, pm);
                 if (!first) sb.append(",");
                 first = false;
                 sb.append("{\"label\":\"").append(label).append("\",\"pkg\":\"").append(pkg)
@@ -395,6 +395,38 @@ public class MainActivity extends Activity {
         public void setLightColor(int c) { Mcu.setLightColor(c); }
         @JavascriptInterface
         public void setSource(int n) { Mcu.setSource(n); }
+    }
+
+    // ---------------- icon cache ----------------
+    // Converting icons to PNG is the slowest part of startup on the MT8127 (~25 ms each), so each
+    // icon is converted once and kept in cacheDir/icons, keyed by the app's APK file timestamp:
+    // if that app updates, its key changes and the icon is regenerated. Any failure = convert fresh.
+    private String iconCached(ResolveInfo ri, PackageManager pm) {
+        String pkg = ri.activityInfo.packageName;
+        String cls = ri.activityInfo.name;
+        long stamp = 0;
+        try { stamp = new File(ri.activityInfo.applicationInfo.sourceDir).lastModified(); } catch (Exception ignored) {}
+        File dir = new File(getCacheDir(), "icons");
+        String key = (pkg + "_" + Integer.toHexString(cls.hashCode()) + "_" + stamp).replaceAll("[^A-Za-z0-9._-]", "_");
+        File f = new File(dir, key);
+        if (stamp > 0 && f.length() > 0) {
+            try { String s = readFile(f); if (s.length() > 0) return s; } catch (Exception ignored) {}
+        }
+        String b64 = "";
+        try { b64 = iconB64(ri.loadIcon(pm)); } catch (Exception e) { return ""; }
+        if (stamp > 0 && b64.length() > 0) {
+            try {
+                dir.mkdirs();
+                String prefix = (pkg + "_" + Integer.toHexString(cls.hashCode()) + "_").replaceAll("[^A-Za-z0-9._-]", "_");
+                File[] old = dir.listFiles();
+                if (old != null) for (File o : old) if (o.getName().startsWith(prefix)) o.delete();   // drop the stale version
+                File tmp = new File(dir, key + ".tmp");
+                FileOutputStream out = new FileOutputStream(tmp);
+                out.write(b64.getBytes("US-ASCII")); out.close();
+                if (!tmp.renameTo(f)) tmp.delete();
+            } catch (Exception ignored) {}
+        }
+        return b64;
     }
 
     // ---------------- icon helper ----------------
