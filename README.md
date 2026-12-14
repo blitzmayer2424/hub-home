@@ -14,6 +14,7 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **Car tab:** startup volume every time the car turns on, night dimming on a schedule, a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
 - **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
+- **Hub Keyboard:** an optional tiny on-screen keyboard (about 7 MB of memory) in Hub's colors. Switch it on in Android Settings → Language & input
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
 
 ## Updates

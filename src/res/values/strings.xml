@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hub Home</string>
+    <string name="kbd_name">Hub Keyboard</string>
 </resources>

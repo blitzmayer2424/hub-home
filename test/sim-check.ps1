@@ -93,4 +93,7 @@ try {
     Start-Sleep -Milliseconds 500
     Remove-Item $prof -Recurse -Force -ErrorAction SilentlyContinue
 }
+# Hub Keyboard logic (laptop-only Java tests)
+& (Join-Path $PSScriptRoot 'kbd-check.ps1')
+if ($LASTEXITCODE -ne 0) { $fail = $true }
 if ($fail) { 'RESULT: FAIL'; exit 1 } else { 'RESULT: ALL PASS'; exit 0 }
