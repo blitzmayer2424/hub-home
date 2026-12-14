@@ -162,6 +162,7 @@ public class MainActivity extends Activity {
             java.util.HashMap<String, Integer> tags = new java.util.HashMap<String, Integer>();   // who logs the most
             java.util.HashMap<String, String> sample = new java.util.HashMap<String, String>();   // one example line per tag
             java.util.ArrayList<String> steps = new java.util.ArrayList<String>();                  // install timeline
+            java.util.ArrayList<String> gap = new java.util.ArrayList<String>();                    // what the system does in the slow part
             java.util.regex.Pattern tookP = java.util.regex.Pattern.compile("dex2oat took ([0-9.]+)(ms|s)");
             while ((line = r.readLine()) != null) {
                 total++;
@@ -174,6 +175,15 @@ public class MainActivity extends Activity {
                 boolean dex = line.contains("dex2oat") || line.contains("dexopt") || line.contains("DexInv") || line.contains("PACKAGE_REPLACED")
                     || (tag != null && tag.equals("installd"));
                 boolean ours = line.contains(me);
+                // the gap: after Android has swapped the app in, until the "updated" signal reaches the new Hub Home
+                if (t > t0 + 2500 && t <= t1 && tag != null && gap.size() < 400 && line.length() > 19
+                        && (dex || tag.equals("ActivityManager") || tag.equals("PackageManager") || tag.equals("BroadcastQueue")
+                            || tag.equals("installd") || tag.equals("dex2oat") || tag.equals("ActivityThread") && !ours)
+                        && !line.contains("BufferQueue")) {
+                    String msg = line.substring(19);
+                    if (msg.length() > 110) msg = msg.substring(0, 110);
+                    gap.add(String.format(java.util.Locale.US, "%+.2fs %s", (t - t0) / 1000.0, msg));
+                }
                 if ((dex || ours) && steps.size() < 400 && line.length() > 19) {
                     String msg = line.substring(19);
                     if (msg.length() > 110) msg = msg.substring(0, 110);
@@ -208,10 +218,12 @@ public class MainActivity extends Activity {
                 String ex = sample.get(top.get(0).getKey());
                 if (ex != null && ex.length() > 19) { ex = ex.substring(19); sb.append("\nTop example: ").append(ex.length() > 120 ? ex.substring(0, 120) : ex); }
             }
-            // the start and the end of the install, with the boring middle skipped
-            for (int i = 0; i < steps.size(); i++) {
-                if (i == 5 && steps.size() > 17) { sb.append("\n... ").append(steps.size() - 17).append(" more ..."); i = steps.size() - 12; }
-                sb.append("\n").append(steps.get(i));
+            // Android's own install steps (first few), then the slow part
+            for (int i = 0; i < steps.size() && i < 4; i++) sb.append("\n").append(steps.get(i));
+            sb.append("\n--- after the swap: ").append(gap.size()).append(" system events until the updated signal ---");
+            for (int i = 0; i < gap.size(); i++) {
+                if (i == 10 && gap.size() > 20) { sb.append("\n... ").append(gap.size() - 20).append(" more ..."); i = gap.size() - 10; }
+                sb.append("\n").append(gap.get(i));
             }
             u.put("log", sb.toString());
             updater.prefs().edit().putString("perfUpdate", u.toString()).apply();

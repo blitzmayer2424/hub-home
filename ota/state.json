@@ -1,10 +1,10 @@
 {
-    "versionCode":  32,
-    "versionName":  "2.21",
-    "nativeHash":  "ef354d1a88ad48165ae6a4c4dba384354ee29a8fdd277fd5aa864b83247733bf",
-    "apk":  "HubHome-32.apk",
-    "sha256":  "011313fd30655cae4799f7d3407ebdd1d45440ff8f74c48d359881994ad7524e",
-    "size":  136244,
-    "notes":  "Install timeline shows start and end; sample line from the top log source.",
+    "versionCode":  33,
+    "versionName":  "2.22",
+    "nativeHash":  "7f2b6bd780f94921df1e7800c89d95f2a3546c0c4635d6358eb2e9b87ace4bc4",
+    "apk":  "HubHome-33.apk",
+    "sha256":  "9f107386087c9f2099dec9bf94420eebbb26a51899debbfb93d0169870c7000b",
+    "size":  140340,
+    "notes":  "Install timeline: what the system does between the swap and the updated signal.",
     "uiRev":  0
 }
