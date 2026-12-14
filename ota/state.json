@@ -1,10 +1,10 @@
 {
-    "versionCode":  15,
-    "versionName":  "2.4",
-    "nativeHash":  "b31b48dd9687589ef6157c13587b9907f2700155ce2e2d490ac8f9973a23d480",
-    "apk":  "HubHome-15.apk",
-    "sha256":  "0ee163df77dba5879dfa0903fad3b07d8de05d2e84cc740d840bdcc78928d4be",
-    "size":  119860,
-    "notes":  "Now-playing knows when music is actually playing. Plus a little something hidden.",
+    "versionCode":  16,
+    "versionName":  "2.5",
+    "nativeHash":  "a06b9352be89cc9e9d1e530e46caa1ae22e68bd6f39c110a8c97d6861bbfa280",
+    "apk":  "HubHome-16.apk",
+    "sha256":  "b9ccee654dd4de46b031c1815f448f5c4baef7f9b3bd044ad1383644f367373e",
+    "size":  123956,
+    "notes":  "Performance logging (Dev tab) to find what makes startup slow.",
     "uiRev":  0
 }

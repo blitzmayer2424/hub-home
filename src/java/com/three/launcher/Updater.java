@@ -278,6 +278,7 @@ public final class Updater {
                 }
             }, new IntentFilter(ACTION_STATUS));
             PendingIntent pi = PendingIntent.getBroadcast(ctx, id, new Intent(ACTION_STATUS).setPackage(ctx.getPackageName()), 0);
+            sp.edit().putLong("otaT0", System.currentTimeMillis()).putBoolean("otaPending", true).commit();  // perf log
             s.commit(pi.getIntentSender());
         } finally { s.close(); }
     }

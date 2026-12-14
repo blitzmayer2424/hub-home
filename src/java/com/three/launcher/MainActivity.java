@@ -46,11 +46,20 @@ public class MainActivity extends Activity {
         "android.settings"
     };
 
+    // ---- perf log (Dev tab > Performance): wall-clock ms so update steps compare across restarts ----
+    private long tCreate, tWeb, tLoad, tPage, msAll, msApps;
+    private int nAll, nIcons;
+
     @Override
     protected void onCreate(Bundle b) {
+        tCreate = System.currentTimeMillis();
         super.onCreate(b);
         prefs = getSharedPreferences("cfg", MODE_PRIVATE);
         web = new WebView(this);
+        tWeb = System.currentTimeMillis();
+        web.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) { if (tPage == 0) tPage = System.currentTimeMillis(); }
+        });
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setAllowFileAccess(true);
@@ -69,7 +78,32 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         immersive();
+        tLoad = System.currentTimeMillis();
         loadUi();
+    }
+
+    /** Called when the page reports ready: saves this launch's timings (and the update's, if one just happened). */
+    private void savePerf(String js) {
+        try {
+            long now = System.currentTimeMillis();
+            org.json.JSONObject l = new org.json.JSONObject();
+            l.put("web", tWeb - tCreate); l.put("shell", tLoad - tWeb);
+            l.put("page", tPage > 0 ? tPage - tLoad : -1); l.put("ready", now - tCreate);
+            l.put("all", msAll); l.put("nAll", nAll); l.put("apps", msApps); l.put("icons", nIcons);
+            if (js != null && js.length() < 2000) l.put("js", new org.json.JSONObject(js));
+            SharedPreferences ota = updater.prefs();
+            SharedPreferences.Editor e = ota.edit().putString("perfLaunch", l.toString());
+            if (ota.getBoolean("otaPending", false)) {
+                long t0 = ota.getLong("otaT0", 0), t1 = ota.getLong("otaT1", 0);
+                org.json.JSONObject u = new org.json.JSONObject();
+                u.put("install", t1 > 0 ? t1 - t0 : -1);          // download done -> Android finished installing + compiling
+                u.put("signal", t1 > 0 ? tCreate - t1 : -1);      // "app updated" signal -> app process started
+                u.put("start", now - tCreate);                    // app start -> home screen ready
+                u.put("total", now - t0);
+                e.putString("perfUpdate", u.toString()).putBoolean("otaPending", false).remove("otaT1");
+            }
+            e.commit();
+        } catch (Exception ignored) {}
     }
 
     // ---- UI loading with automatic rollback ----
@@ -180,6 +214,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String listApps() {
+            long pt = System.currentTimeMillis();
             PackageManager pm = getPackageManager();
             Intent main = new Intent(Intent.ACTION_MAIN, null);
             main.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -214,11 +249,13 @@ public class MainActivity extends Activity {
                   .append("\",\"icon\":\"").append(icon).append("\"}");
             }
             sb.append("]");
+            msApps += System.currentTimeMillis() - pt; nIcons += Math.min(chosen.size(), 10);
             return sb.toString();
         }
 
         @JavascriptInterface
         public String listAllApps() {
+            long pt = System.currentTimeMillis();
             PackageManager pm = getPackageManager();
             Intent main = new Intent(Intent.ACTION_MAIN, null);
             main.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -240,6 +277,7 @@ public class MainActivity extends Activity {
                   .append("\",\"icon\":\"").append(icon).append("\"}");
             }
             sb.append("]");
+            msAll += System.currentTimeMillis() - pt; nAll += seen.size();
             return sb.toString();
         }
 
@@ -330,6 +368,15 @@ public class MainActivity extends Activity {
         /** The page calls this once it finished starting; stops the rollback watchdog. */
         @JavascriptInterface
         public void uiOk() { uiOk = true; updater.prefs().edit().putInt("uiBoots", 0).commit(); }
+        /** Like uiOk, plus the page's own timings (JSON). */
+        @JavascriptInterface
+        public void uiReady(String js) { uiOk(); savePerf(js); }
+        /** Dev tab: {"launch":{...},"update":{...}} from the last launch / last self-update. */
+        @JavascriptInterface
+        public String perfInfo() {
+            SharedPreferences o = updater.prefs();
+            return "{\"launch\":" + o.getString("perfLaunch", "null") + ",\"update\":" + o.getString("perfUpdate", "null") + "}";
+        }
         /** One-time note for the Updates row, e.g. after an automatic rollback. */
         @JavascriptInterface
         public String uiStatus() { String n = uiNote; uiNote = ""; return n; }

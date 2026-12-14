@@ -9,6 +9,8 @@ public class UpdatedReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) return;
+        c.getSharedPreferences("ota", Context.MODE_PRIVATE).edit()
+            .putLong("otaT1", System.currentTimeMillis()).commit();          // perf log: "reopen" signal arrived
         Intent open = new Intent(c, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { c.startActivity(open); } catch (Exception ignored) {}

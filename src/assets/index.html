@@ -258,6 +258,12 @@
     </div>
     <button class="sbtn" id="srcUrlSave">Save</button>
   </div>
+  <div class="srow" id="perfRow">
+    <div><div class="lbl">Performance</div>
+      <div class="desc" id="perfL">No launch logged yet</div>
+      <div class="desc" id="perfU" style="margin-top:3px;">No update logged yet</div>
+    </div>
+  </div>
   <div class="srow" id="buildRow" style="cursor:default;">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
   </div>
@@ -273,6 +279,7 @@
 </div>
 
 <script>
+  var PT0=Date.now();                                                 /* perf log */
   var A = window.Android || {};
   function has(fn){ try{ return A && typeof A[fn]==='function'; }catch(e){ return false; } }
 
@@ -590,6 +597,19 @@
   /* ---- settings sheet ---- */
   document.getElementById('gear').onclick=function(){ document.getElementById('settings').classList.add('open'); };
   document.getElementById('sclose').onclick=function(){ document.getElementById('settings').classList.add('open')&&0; document.getElementById('settings').classList.remove('open'); };
+  /* Dev tab > Performance: timings saved by the app on the last launch / last self-update */
+  function showPerf(){
+    if(!has('perfInfo')){ document.getElementById('perfRow').style.display='none'; return; }
+    var p; try{ p=JSON.parse(A.perfInfo()); }catch(e){ return; }
+    function s(ms){ return ms<0?'?':(ms/1000).toFixed(ms<10000?2:1)+'s'; }
+    var l=p.launch, u=p.update;
+    if(l) document.getElementById('perfL').textContent='Last launch: '+s(l.ready)+' total = WebView '+s(l.web)+' · page load '+s(l.page)
+      +' · app list '+s(l.all)+' ('+l.nAll+' icons) + '+s(l.apps)+' ('+l.icons+')'+(l.js?' · script '+s(l.js.pre)+'/'+s(l.js.apps)+'/'+s(l.js.post):'');
+    if(u) document.getElementById('perfU').textContent='Last update: '+s(u.total)+' total = install+compile '+s(u.install)
+      +' · reopen signal '+s(u.signal)+' · app start '+s(u.start);
+  }
+  document.getElementById('gear').addEventListener('click',function(){ setTimeout(showPerf,0); });
+
   /* settings tabs; remembers the last one you opened */
   function showTab(t){
     var tabs=document.querySelectorAll('#settings .tab'), b=document.querySelectorAll('#tabSeg button'), i;
@@ -597,6 +617,7 @@
     for(i=0;i<b.length;i++) b[i].className=(b[i].getAttribute('data-t')===t?'sel':'');
     document.getElementById('settings').scrollTop=0;
     try{ localStorage.setItem('stab',t); }catch(e){}
+    if(t==='dev') showPerf();
   }
   (function(){
     var b=document.querySelectorAll('#tabSeg button');
@@ -701,9 +722,11 @@
   window.hubResume=function(){ if(bgMode==='matrix') MX.start(); };
 
   /* init */
-  loadApps(); setFpsUi(fpsOn); setRate(rate,false); setFall(fall,false); setBg(bgMode,false);
+  var PT1=Date.now(); loadApps(); var PT2=Date.now();
+  setFpsUi(fpsOn); setRate(rate,false); setFall(fall,false); setBg(bgMode,false);
   /* tell native we started fine (stops the UI-update rollback watchdog) — keep this LAST */
-  if(has('uiOk')) A.uiOk();
+  var PJS={pre:PT1-PT0, apps:PT2-PT1, post:Date.now()-PT2};
+  if(has('uiReady')) A.uiReady(JSON.stringify(PJS)); else if(has('uiOk')) A.uiOk();
 </script>
 </body>
 </html>
