@@ -22,10 +22,11 @@
   .time{font-size:54px;font-weight:700;letter-spacing:-1px;line-height:1;}
   .time .ampm{font-size:22px;font-weight:600;color:var(--sub);margin-left:8px;}
   .date{font-size:16px;color:var(--sub);font-weight:500;margin-top:8px;}
-  .status{display:flex;gap:10px;align-items:center;}
+  :root{--ui:1;}   /* top-right button size (Theme > Button size) */
+  .status{display:flex;gap:calc(10px*var(--ui));align-items:center;}
   .chip{display:flex;align-items:center;gap:7px;background:var(--tile);border:1px solid var(--line);
-    padding:9px 14px;border-radius:999px;font-size:14px;font-weight:500;}
-  .chip svg{width:16px;height:16px;}
+    padding:calc(9px*var(--ui)) calc(14px*var(--ui));border-radius:999px;font-size:14px;font-weight:500;}
+  .chip svg{width:calc(16px*var(--ui));height:calc(16px*var(--ui));}
   .chip.on{color:#8be38b;}
   .chip.hide{display:none;}
   #wifiChip{transition:color .2s;}
@@ -77,9 +78,9 @@
   .src{display:flex;background:var(--tile2);border:1px solid var(--line);border-radius:999px;overflow:hidden;}
   .src button{border:none;background:transparent;color:var(--sub);font-family:inherit;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;}
   .src button.sel{background:var(--accent);color:#2a1705;}
-  .gear{width:40px;height:40px;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
+  .gear{width:calc(40px*var(--ui));height:calc(40px*var(--ui));border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);}
-  .gear svg{width:19px;height:19px;}
+  .gear svg{width:calc(19px*var(--ui));height:calc(19px*var(--ui));}
   /* settings sheet */
   #settings{position:fixed;inset:0;z-index:5;background:rgba(6,6,9,.95);display:none;flex-direction:column;
     padding:34px 40px;overflow-y:auto;}
@@ -235,6 +236,10 @@
   <div class="srow">
     <div><div class="lbl">Accent color</div><div class="desc">Used for highlights and controls</div></div>
     <div class="swatches" id="accentSw"></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Button size</div><div class="desc">The moon, Wi-Fi and settings buttons in the top-right corner</div></div>
+    <div class="step" id="uiStep"></div>
   </div>
   <div style="padding:16px 0;">
     <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
@@ -824,6 +829,18 @@
   ACCENTS.forEach(function(c){ var d=document.createElement('div'); d.className='sw'; d.setAttribute('data-c',c);
     d.style.background=c; d.onclick=function(){ setAccent(c); }; accentSw.appendChild(d); });
   setAccent(curAccent,false);
+  });
+
+  /* ---- top-right button size: 80% to 160%, in 10% steps ---- */
+  safe('button size',function(){
+    var pct=parseInt((has('getPref')&&A.getPref('uiScale'))||'100',10);
+    if(!(pct>=80&&pct<=160)) pct=100;
+    function apply(){ document.documentElement.style.setProperty('--ui',pct/100); v.textContent=pct+'%'; }
+    var box=document.getElementById('uiStep'), dn=document.createElement('button'), v=document.createElement('div'), up=document.createElement('button');
+    dn.innerHTML='&#9660;'; up.innerHTML='&#9650;'; v.className='v';
+    dn.onclick=function(){ if(pct>80){ pct-=10; apply(); if(has('setPref')) A.setPref('uiScale',''+pct); } };
+    up.onclick=function(){ if(pct<160){ pct+=10; apply(); if(has('setPref')) A.setPref('uiScale',''+pct); } };
+    box.appendChild(dn); box.appendChild(v); box.appendChild(up); apply();
   });
 
   /* ---- wallpaper ---- */
