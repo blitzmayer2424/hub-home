@@ -14,7 +14,7 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **Car tab:** startup volume every time the car turns on, night dimming on a schedule, a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
 - **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
-- **Hub Keyboard:** an optional tiny on-screen keyboard (about 7 MB of memory) in Hub's colors. Switch it on in Android Settings → Language & input
+- **Hub Keyboard (new in 2.29):** an optional tiny on-screen keyboard (about 6 MB of memory, no Google services needed) with big car-friendly keys in your accent color. Every symbol is one or two taps away for Wi-Fi passwords, number fields open on the digits, and Enter says Go / Search / Next / Done. Switch it on in Android Settings → Language & input. Once chosen, Hub keeps it selected after updates and restarts, but never overrides you if you pick another keyboard
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
 
 ## Updates
@@ -33,7 +33,7 @@ Updates are **manual only**. Hub Home never checks in the background. Go to **Se
 3. Open **Hub Home** from your app list. You can use it as a normal app, or press Home and pick **Hub Home → Always** to make it your home screen. The stock launcher stays installed, so you can switch back anytime (Android Settings → Apps → Hub Home → Clear defaults).
 
 **Compatibility notes**
-- The APK is signed with the public AOSP platform test key that many Chinese-made head units (ATOTO and similar) use. On those units, updates install silently. On other devices, Hub Home still runs and updates still work, but Android will ask you to confirm each update.
+- The APK is signed with the public AOSP platform test key that many Chinese-made head units (ATOTO and similar) use. On those units, updates install silently. On other devices, Hub Home still runs and updates still work, but Android will ask you to confirm each update, and Hub can't re-select Hub Keyboard by itself (you may need to pick it again after an update).
 ## Requests and bugs
 
 Got an idea or found a problem? Open an [issue](https://github.com/blitzmayer2424/hub-home/issues). Feature requests are welcome.

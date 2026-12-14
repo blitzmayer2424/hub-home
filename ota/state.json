@@ -1,10 +1,10 @@
 {
-    "versionCode":  39,
-    "versionName":  "2.28",
-    "nativeHash":  "e2c5474772463cb5f854e33f27ffd9794e6e59aa84a393a2f4d235f45d5d4641",
-    "apk":  "HubHome-39.apk",
-    "sha256":  "0826429aefe3cca55a6e9b450c4e06d8cc662d97155153c347c19c51530618b9",
-    "size":  140340,
-    "notes":  "Now playing is push-based: song/cover/play changes show instantly and the cover is no longer copied every few seconds. Removed the dead MCU source-switch code.",
+    "versionCode":  40,
+    "versionName":  "2.29",
+    "nativeHash":  "a0aacc5b6c1cd2cdc9e9342b38d734b3d3a984d7761b26e0749154ea96cc10b4",
+    "apk":  "HubHome-40.apk",
+    "sha256":  "fefc6d22c6cc8e35e7b4dfd9bd5ebc0fbbebce31ec405f1da6bb155eb59ddee9",
+    "size":  148596,
+    "notes":  "Hub Keyboard: a tiny optional on-screen keyboard (about 6 MB, no Google services) with big car-friendly keys in your accent color. Turn it on in Android Settings \u003e Language \u0026 input. Hub keeps it selected after updates and restarts, and never overrides you if you pick another keyboard.",
     "uiRev":  0
 }
