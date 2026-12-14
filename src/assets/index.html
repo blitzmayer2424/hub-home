@@ -65,7 +65,7 @@
     border-radius:999px;padding:8px 14px;}
   .toggle svg{width:18px;height:18px;color:var(--sub);}
   .toggle.hide{display:none;}
-  .bright{width:230px;}
+  .bright{flex:1;min-width:120px;}                                  /* fills the gap between the skip buttons and the source switch */
   .bright input{width:100%;accent-color:var(--accent);cursor:pointer;height:28px;}
   .swatches{display:flex;gap:7px;}
   .sw{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
@@ -119,6 +119,19 @@
   #djcat{width:96px;height:96px;image-rendering:pixelated;image-rendering:crisp-edges;}
   .catcell{cursor:default;}
   .catcell:active{transform:none;}
+  /* Car tab: big arrow steppers (no keyboard, no calendar pickers) */
+  .step{display:flex;align-items:center;gap:8px;flex:none;}
+  .step button{width:46px;height:46px;border-radius:12px;background:var(--tile);border:1px solid var(--line);color:var(--txt);
+    font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;}
+  .step button:active{background:var(--accent);color:#2a1705;border-color:var(--accent);}
+  .step .v{min-width:108px;text-align:center;font-size:17px;font-weight:600;}
+  .ctl{display:flex;align-items:center;gap:20px;}
+  .srow.sub{padding-left:24px;}
+  .subs.off{opacity:.35;pointer-events:none;}
+  .drv{font-size:17px;font-weight:600;color:var(--sub);margin-left:16px;letter-spacing:0;display:none;}
+  .drv.on{display:inline;}
+  .time{user-select:none;-webkit-user-select:none;transition:opacity .2s;}
+  .time.holding{opacity:.45;transition:opacity 3s linear;}
   .tab{display:none;}
   .tab.on{display:block;}
   /* matrix rain: two canvases, back layer at half res (soft depth), mirrored glyphs via CSS */
@@ -148,7 +161,7 @@
 <div class="wrap">
   <div class="top">
     <div>
-      <div class="time" id="time">--:--<span class="ampm" id="ampm"></span></div>
+      <div class="time" id="time">--:--<span class="ampm" id="ampm"></span><span class="drv" id="drv"></span></div>
       <div class="date" id="date"></div>
     </div>
     <div class="status">
@@ -195,7 +208,7 @@
   <div class="close" id="sclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
   <div class="shead">
     <h2>Settings</h2>
-    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
+    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="car">Car</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
   </div>
 
   <div class="tab" data-tab="wall">
@@ -230,8 +243,32 @@
   </div>
   <div style="padding:16px 0;">
     <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
-    <div class="desc">Tap to show or hide. Up to 10, in the order you pick.</div>
+    <div class="desc">Tap to show or hide, in the order you pick. 10 per page, up to 3 pages.</div>
     <div class="applist" id="applist"></div>
+  </div>
+  </div>
+
+  <div class="tab" data-tab="car">
+  <div class="srow">
+    <div><div class="lbl">Startup volume</div><div class="desc" id="volDesc">Set each time the car turns on</div></div>
+    <div class="ctl"><div class="step" id="volStep"></div><div class="tgl" id="volTgl"></div></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Night dimming</div><div class="desc">Dims the screen between the times below. The brightness slider sets the day level (at night it adjusts the night level).</div></div>
+    <div class="tgl" id="nightTgl"></div>
+  </div>
+  <div class="subs" id="nightOpts">
+    <div class="srow sub"><div class="lbl">Day starts</div><div class="step" id="dayStep"></div></div>
+    <div class="srow sub"><div class="lbl">Night starts</div><div class="step" id="nightStep"></div></div>
+    <div class="srow sub"><div class="lbl">Night brightness</div><div class="step" id="nbStep"></div></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Drive timer</div><div class="desc">How long the radio has been on, shown next to the clock</div></div>
+    <div class="tgl" id="drvTgl"></div>
+  </div>
+  <div class="srow" id="aaRow">
+    <div><div class="lbl">Hold clock for Android Auto</div><div class="desc">Press and hold the clock for 3 seconds to open Android Auto</div></div>
+    <div class="tgl" id="aaTgl"></div>
   </div>
   </div>
 
@@ -272,6 +309,7 @@
       <div class="desc" id="perfL">No launch logged yet</div>
       <div class="desc" id="perfU" style="margin-top:3px;">No update logged yet</div>
       <div class="desc" id="perfM" style="margin-top:3px;display:none;"></div>
+      <div class="desc" id="perfS" style="margin-top:3px;display:none;"></div>
     </div>
   </div>
   <div class="srow" id="buildRow" style="cursor:default;">
@@ -305,6 +343,7 @@
     document.getElementById('ctime').firstChild.nodeValue=h12+':'+(m<10?'0':'')+m;
     document.getElementById('campm').textContent=ap;
     document.getElementById('cdate').textContent=document.getElementById('date').textContent;
+    if(window.CAR) CAR.drive();
   }
   tick(); setInterval(tick,10000);
 
@@ -565,6 +604,88 @@
 
   /* ---- brightness (standard Android, reliable) ---- */
   function setBright(v){ if(has('setBrightness')) A.setBrightness(parseInt(v,10)); }
+  function refreshBright(){ if(has('getBrightness')) document.getElementById('bright').value=A.getBrightness(); }
+  window.onBright=function(v){ document.getElementById('bright').value=v; };   /* night dimming switched levels */
+  refreshBright();
+
+  /* ---- Car tab. Every option defaults to ON; stored as '1'/'0' prefs the app reads natively. ---- */
+  var CAR=(function(){
+    function P(k,d){ var v=has('getPref')?A.getPref(k):''; return (v===''||v==null)?d:v; }
+    function S(k,v){ if(has('setPref')) A.setPref(k,''+v); }
+    function isOn(k){ return P(k,'1')!=='0'; }
+    function tgl(id,k,after){
+      var el=document.getElementById(id); el.classList.toggle('on',isOn(k));
+      el.onclick=function(){ var v=!isOn(k); S(k,v?'1':'0'); el.classList.toggle('on',v); if(after) after(v); };
+    }
+    /* [▼] value [▲]; hold an arrow to repeat */
+    function stepper(id,get,delta,fmt,after){
+      var box=document.getElementById(id); box.innerHTML='';
+      var dn=document.createElement('button'), v=document.createElement('div'), up=document.createElement('button');
+      dn.innerHTML='&#9660;'; up.innerHTML='&#9650;'; v.className='v';
+      function show(){ v.textContent=fmt(get()); }
+      function bump(d){ delta(d); show(); }
+      [[dn,-1],[up,1]].forEach(function(p){
+        var t1=0,t2=0;
+        function stop(){ clearTimeout(t1); clearInterval(t2); t1=t2=0; if(after) after(); }
+        p[0].addEventListener('pointerdown',function(e){ e.preventDefault(); bump(p[1]); t1=setTimeout(function(){ t2=setInterval(function(){ bump(p[1]); },110); },420); });
+        p[0].addEventListener('pointerup',stop); p[0].addEventListener('pointerleave',function(){ if(t1||t2) stop(); }); p[0].addEventListener('pointercancel',stop);
+      });
+      box.appendChild(dn); box.appendChild(v); box.appendChild(up); show();
+      return show;
+    }
+    function clamp(x,a,b){ return Math.max(a,Math.min(b,x)); }
+    function hm(min){ var h=Math.floor(min/60), m=min%60, ap=h>=12?'PM':'AM', h12=h%12||12; return h12+':'+(m<10?'0':'')+m+' '+ap; }
+    function num(k,d){ var n=parseInt(P(k,''+d),10); return isNaN(n)?d:n; }
+    function apply(){ if(has('carApply')) A.carApply(isOn('nightOn')); }
+
+    /* startup volume */
+    var vmax=has('volMax')?A.volMax():0;
+    function volFmt(pc){ return pc+'%'; }
+    function volDesc(){ var pc=num('carVolPct',25);
+      document.getElementById('volDesc').textContent='Set each time the car turns on'+(vmax?' (= '+Math.round(vmax*pc/100)+' of '+vmax+')':''); }
+    stepper('volStep',function(){ return num('carVolPct',25); },function(d){ S('carVolPct',clamp(num('carVolPct',25)+d*5,0,100)); volDesc(); },volFmt);
+    volDesc(); tgl('volTgl','carVol');
+
+    /* night dimming */
+    function opts(){ document.getElementById('nightOpts').classList.toggle('off',!isOn('nightOn')); }
+    tgl('nightTgl','nightOn',function(){ opts(); apply(); refreshBright(); }); opts();
+    function wrap(x){ return (x+1440)%1440; }
+    stepper('dayStep',function(){ return num('dayAt',420); },function(d){ S('dayAt',wrap(num('dayAt',420)+d*15)); },hm,apply);
+    stepper('nightStep',function(){ return num('nightAt',1200); },function(d){ S('nightAt',wrap(num('nightAt',1200)+d*15)); },hm,apply);
+    var nbShow=stepper('nbStep',function(){ return num('nightPct',30); },function(d){ S('nightPct',clamp(num('nightPct',30)+d*5,5,100)); },volFmt,apply);
+
+    /* drive timer: minutes since the radio last woke (ignition on) */
+    var wake=0;
+    function readWake(){ wake=has('wakeTime')?parseInt(A.wakeTime(),10)||0:0; }
+    function drive(){
+      var el=document.getElementById('drv');
+      if(!isOn('drvOn')||!wake){ el.className='drv'; return; }
+      var m=Math.max(0,Math.floor((Date.now()-wake)/60000));
+      el.textContent=m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min';
+      el.className='drv on';
+    }
+    readWake(); tgl('drvTgl','drvOn',drive); drive();
+
+    /* hold the clock 3 s -> Android Auto */
+    var AA=['com.andrerinas.headunitrevived','com.google.android.projection.gearhead'];
+    function aaPkg(){ for(var i=0;i<AA.length;i++) if(AMAP[AA[i]]) return AA[i]; return null; }
+    tgl('aaTgl','clockAA');
+    (function(){
+      var clk=document.getElementById('time'), t=0;
+      function cancel(){ clearTimeout(t); t=0; clk.classList.remove('holding'); }
+      clk.addEventListener('pointerdown',function(){
+        if(!isOn('clockAA')) return; var pk=aaPkg(); if(!pk) return;
+        clk.classList.add('holding');
+        t=setTimeout(function(){ cancel(); if(has('launch')) A.launch(pk); },3000);
+      });
+      clk.addEventListener('pointerup',cancel); clk.addEventListener('pointerleave',cancel); clk.addEventListener('pointercancel',cancel);
+    })();
+
+    return {
+      drive:drive, wake:readWake,
+      open:function(){ document.getElementById('aaRow').style.display=aaPkg()?'':'none'; nbShow(); vmax=has('volMax')?A.volMax():0; volDesc(); }
+    };
+  })();
 
   /* ---- MCU best-effort: color + source ---- */
   var mcu={};
@@ -697,10 +818,24 @@
       var s=document.getElementById('settings'), d=document.querySelector('.tab[data-tab="dev"]');
       if(s.classList.contains('open')&&d&&d.classList.contains('on')) showMem();
     },2000);
-  }  /* Dev tab > Performance: timings saved by the app on the last launch / last self-update */
+  }  /* Dev tab: uptime + chip temperature. Read when the tab opens, then every 30 s while it stays open (not constantly). */
+  var sysT=0;
+  function showSys(){
+    var el=document.getElementById('perfS'); if(!has('sysInfo')) return;
+    var s; try{ s=JSON.parse(A.sysInfo()); }catch(e){ return; }
+    var m=Math.floor(s.up/60000), d=Math.floor(m/1440), hh=Math.floor(m%1440/60), mm=m%60;
+    var up=(d?d+' d ':'')+(d||hh?hh+' h ':'')+mm+' min';
+    el.style.display=''; el.textContent='Up '+up+(s.temp>=0?' · Chip '+s.temp+' °C':'');
+    clearTimeout(sysT);
+    sysT=setTimeout(function(){
+      var st=document.getElementById('settings'), dv=document.querySelector('.tab[data-tab="dev"]');
+      if(st.classList.contains('open')&&dv&&dv.classList.contains('on')) showSys();
+    },30000);
+  }
+
   function showPerf(){
     if(!has('perfInfo')){ document.getElementById('perfRow').style.display='none'; return; }
-    showMem();
+    showMem(); showSys();
     var p; try{ p=JSON.parse(A.perfInfo()); }catch(e){ return; }
     function s(ms){ return ms<0?'?':(ms/1000).toFixed(ms<10000?2:1)+'s'; }
     var l=p.launch, u=p.update;
@@ -719,6 +854,7 @@
     document.getElementById('settings').scrollTop=0;
     try{ localStorage.setItem('stab',t); }catch(e){}
     if(t==='dev') showPerf();
+    if(t==='car') CAR.open();
   }
   (function(){
     var b=document.querySelectorAll('#tabSeg button');
@@ -837,7 +973,7 @@
 
   /* native pauses us when Hub Home goes to the background */
   window.hubPause=function(){ MX.stop(); };
-  window.hubResume=function(){ if(bgMode==='matrix') MX.start(); };
+  window.hubResume=function(){ if(bgMode==='matrix') MX.start(); refreshBright(); CAR.wake(); tick(); };
 
   /* init */
   var PT1=Date.now(); loadApps(); var PT2=Date.now();

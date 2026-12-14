@@ -80,6 +80,22 @@ public class MainActivity extends Activity {
         immersive();
         tLoad = System.currentTimeMillis();
         loadUi();
+        // Car tab: clock-based brightness changes while we're open update the slider (and drop our window override)
+        Car.listener = new Car.Listener() { public void onBrightness(final int v) {
+            if (web != null) web.post(new Runnable(){ public void run(){ clearWindowBrightness(); web.evaluateJavascript("window.onBright&&window.onBright(" + v + ")", null); }});
+        }};
+        Car.applyBrightness(this);
+    }
+
+    @Override
+    protected void onDestroy() { Car.listener = null; super.onDestroy(); }
+
+    private void clearWindowBrightness() {
+        try {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            getWindow().setAttributes(lp);
+        } catch (Exception ignored) {}
     }
 
     /** Called when the page reports ready: saves this launch's timings (and the update's, if one just happened). */
@@ -169,6 +185,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        clearWindowBrightness();
         if (web != null) {
             web.resumeTimers();
             web.onResume();
@@ -318,6 +335,19 @@ public class MainActivity extends Activity {
             writeAtomic(f, fresh);
             return fresh;
         }
+        // ---- Car tab ----
+        @JavascriptInterface public int getBrightness() { return Car.systemBrightness(MainActivity.this); }
+        /** Re-apply day/night brightness after a Car-tab change (on=false: night dimming was just switched off). */
+        @JavascriptInterface public void carApply(boolean nightOn) {
+            if (nightOn) Car.applyBrightness(MainActivity.this); else Car.restoreDay(MainActivity.this);
+        }
+        @JavascriptInterface public String wakeTime() { return String.valueOf(Car.wakeTime(MainActivity.this)); }
+        @JavascriptInterface public int volMax() { return Car.volumeMax(MainActivity.this); }
+        /** Dev tab: {"up": ms since boot, "temp": chip degrees C or -1}. */
+        @JavascriptInterface public String sysInfo() {
+            return "{\"up\":" + android.os.SystemClock.elapsedRealtime() + ",\"temp\":" + Car.chipTemp() + "}";
+        }
+
         /** Dev tab: system RAM in MB, {"avail":..,"total":..,"low":bool}. */
         @JavascriptInterface
         public String memInfo() {
@@ -388,6 +418,7 @@ public class MainActivity extends Activity {
         public void setBrightness(int v) {
             if (v < 5) v = 5; if (v > 255) v = 255;
             final int val = v;
+            Car.rememberSlider(MainActivity.this, val);
             try {
                 Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
                     Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);

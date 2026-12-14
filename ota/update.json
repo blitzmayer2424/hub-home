@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":22,"versionName":"2.11","apk":"HubHome-22.apk","sha256":"3cc0a0aff5ec2c2d2c2fac0111cafecb508deb88c6f10004f3eed3b643feb638","size":128052,"notes":"Dev tab: live memory readout (used / available)."}
+{"package":"com.three.launcher","versionCode":23,"versionName":"2.12","apk":"HubHome-23.apk","sha256":"38e28dea671c90032434a351e5d8de86afe42754bc02b37abea212438ce75d97","size":132148,"notes":"Car tab: startup volume, night dimming, drive timer, hold clock for Android Auto. Dev: uptime and chip temp. Wider brightness slider."}
