@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  @font-face{font-family:'InterApp';font-weight:400;font-style:normal;src:url('inter-400.woff2') format('woff2');}
+  @font-face{font-family:'InterApp';font-weight:500;font-style:normal;src:url('inter-600.woff2') format('woff2');}
+  @font-face{font-family:'InterApp';font-weight:600;font-style:normal;src:url('inter-600.woff2') format('woff2');}
+  @font-face{font-family:'InterApp';font-weight:700;font-style:normal;src:url('inter-700.woff2') format('woff2');}
+  :root{ --bg:#0a0a0c; --tile:#1a1a1f; --tile2:#141418; --line:rgba(255,255,255,.07);
+    --txt:#f3f3f5; --sub:#8c8c93; --accent:#ff6a1a; --wp:none; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+  html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:'InterApp',Roboto,system-ui,sans-serif;}
+  #wp{position:fixed;inset:0;background-size:cover;background-position:center;z-index:0;}
+  #scrim{position:fixed;inset:0;background:rgba(6,6,9,.55);z-index:1;display:none;}
+  body.haswp #scrim{display:block;}
+  body.haswp{--tile:rgba(26,26,31,.72);--tile2:rgba(20,20,24,.72);}
+  .wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:26px 30px 22px;}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;}
+  .time{font-size:54px;font-weight:700;letter-spacing:-1px;line-height:1;}
+  .time .ampm{font-size:22px;font-weight:600;color:var(--sub);margin-left:8px;}
+  .date{font-size:16px;color:var(--sub);font-weight:500;margin-top:8px;}
+  .status{display:flex;gap:10px;align-items:center;}
+  .chip{display:flex;align-items:center;gap:7px;background:var(--tile);border:1px solid var(--line);
+    padding:9px 14px;border-radius:999px;font-size:14px;font-weight:500;}
+  .chip svg{width:16px;height:16px;}
+  .chip.on{color:#8be38b;}
+  .chip.hide{display:none;}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);
+    gap:16px 24px;margin:22px 2px;align-content:center;}
+  .app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;
+    transition:transform .1s ease;}
+  .app:active{transform:scale(.92);}
+  .ic{width:74px;height:74px;border-radius:23px;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;color:#fff;font-size:30px;font-weight:600;}
+  .ic img{width:100%;height:100%;object-fit:cover;}
+  .ic svg{width:38px;height:38px;}
+  .app span{font-size:14px;font-weight:500;color:#e2e2e6;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .nowbar{display:flex;align-items:center;gap:14px;background:var(--tile);border:1px solid var(--line);
+    border-radius:22px;padding:11px 15px;}
+  .np{display:flex;align-items:center;gap:12px;min-width:200px;}
+  .art{width:46px;height:46px;border-radius:12px;background:#1DB954;display:flex;align-items:center;justify-content:center;flex:none;}
+  .art svg{width:24px;height:24px;color:#fff;}
+  .npmeta b{font-size:15px;font-weight:600;display:block;}
+  .npmeta small{font-size:13px;color:var(--sub);}
+  .npbtns{display:flex;align-items:center;gap:6px;}
+  .rb{width:40px;height:40px;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
+  .rb svg{width:20px;height:20px;}
+  .rb.play{width:44px;height:44px;background:var(--accent);border:none;}
+  .rb.play svg{color:#2a1705;}
+  .sep{width:1px;height:38px;background:var(--line);margin:0 2px;}
+  .tog{display:flex;align-items:center;gap:11px;flex:1;justify-content:flex-end;}
+  .toggle{display:flex;align-items:center;gap:9px;background:var(--tile2);border:1px solid var(--line);
+    border-radius:999px;padding:8px 14px;}
+  .toggle svg{width:18px;height:18px;color:var(--sub);}
+  .toggle.hide{display:none;}
+  .bright{width:230px;}
+  .bright input{width:100%;accent-color:var(--accent);cursor:pointer;height:28px;}
+  .swatches{display:flex;gap:7px;}
+  .sw{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+  .sw.sel{border-color:#fff;}
+  .src{display:flex;background:var(--tile2);border:1px solid var(--line);border-radius:999px;overflow:hidden;}
+  .src button{border:none;background:transparent;color:var(--sub);font-family:inherit;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;}
+  .src button.sel{background:var(--accent);color:#2a1705;}
+  .gear{width:40px;height:40px;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);}
+  .gear svg{width:19px;height:19px;}
+  /* settings sheet */
+  #settings{position:fixed;inset:0;z-index:5;background:rgba(6,6,9,.95);display:none;flex-direction:column;
+    padding:34px 40px;overflow-y:auto;}
+  #settings.open{display:flex;}
+  #settings h2{font-size:22px;font-weight:700;margin-bottom:22px;}
+  .srow{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);}
+  .srow .lbl{font-size:16px;font-weight:500;}
+  .srow .desc{font-size:13px;color:var(--sub);margin-top:3px;}
+  .sbtn{background:var(--accent);color:#2a1705;border:none;border-radius:12px;padding:11px 20px;font-family:inherit;
+    font-size:14px;font-weight:600;cursor:pointer;}
+  .sbtn.ghost{background:var(--tile);color:var(--txt);border:1px solid var(--line);}
+  .close{position:absolute;top:28px;right:34px;width:42px;height:42px;border-radius:50%;background:var(--tile);
+    border:1px solid var(--line);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .close svg{width:22px;height:22px;}
+  .wpicks{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .wpick{width:78px;height:46px;border-radius:10px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center;}
+  .wpick.sel{border-color:var(--accent);}
+  .applist{display:flex;flex-direction:column;gap:2px;margin-top:12px;}
+  .appitem{display:flex;align-items:center;gap:13px;padding:11px 8px;border-radius:12px;cursor:pointer;}
+  .appitem:active{background:rgba(255,255,255,.06);}
+  .appitem img{width:36px;height:36px;border-radius:10px;}
+  .appitem .nm{flex:1;font-size:15px;}
+  .appitem .chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;}
+  .appitem.on .chk{background:var(--accent);border-color:var(--accent);}
+  .appitem .chk svg{width:16px;height:16px;color:#2a1705;opacity:0;}
+  .appitem.on .chk svg{opacity:1;}
+  .countpill{font-size:13px;color:var(--sub);}
+  /* matrix rain: two canvases, back layer at half res (soft depth), mirrored glyphs via CSS */
+  #mxB,#mxF{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none;transform:scaleX(-1);pointer-events:none;}
+  #mxB{opacity:.55;}
+  body.matrix #mxB,body.matrix #mxF{display:block;}
+  body.matrix #wp,body.matrix #scrim{display:none;}
+  body.matrix{--tile:rgba(20,20,24,.78);--tile2:rgba(16,16,20,.78);}
+  #fps{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:4;font:600 12px monospace;
+    color:var(--accent);background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none;}
+  .seg{display:flex;background:var(--tile);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .seg button{border:none;background:transparent;color:var(--sub);font-family:inherit;font-size:14px;font-weight:600;padding:11px 18px;cursor:pointer;}
+  .seg button.sel{background:var(--accent);color:#2a1705;}
+  /* park-and-chill: background + big centered clock only; tap anywhere to return */
+  #chill{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
+    background:radial-gradient(ellipse 34% 30% at 50% 50%,rgba(6,6,9,.62),rgba(6,6,9,0));}
+  body.chill #chill{display:flex;}
+  body.chill .wrap{visibility:hidden;}
+  #chill .ct{font-size:150px;font-weight:700;letter-spacing:-4px;line-height:1;text-shadow:0 2px 24px rgba(0,0,0,.85);}
+  #chill .ct span{font-size:46px;font-weight:600;color:var(--sub);margin-left:14px;letter-spacing:0;}
+  #chill .cd{font-size:24px;font-weight:500;color:var(--sub);margin-top:14px;text-shadow:0 1px 12px rgba(0,0,0,.9);}
+</style>
+</head>
+<body>
+<div id="wp"></div><div id="scrim"></div>
+<canvas id="mxB"></canvas><canvas id="mxF"></canvas><div id="fps"></div>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="time" id="time">--:--<span class="ampm" id="ampm"></span></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="status">
+      <div class="chip on hide" id="accChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ACC on</div>
+      <div class="gear" id="moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></div>
+      <div class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M2 10a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg></div>
+      <div class="gear" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.5a7 7 0 0 0-1.7 1l-2.3-1-2 3.5L5 12a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.3-1a7 7 0 0 0 1.7 1l.4 2.5h5l.4-2.5a7 7 0 0 0 1.7-1l2.3 1 2-3.5-2-1.5a7 7 0 0 0 .1-1z"/></svg></div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="nowbar">
+    <div class="np">
+      <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.86.2c-2.35-1.44-5.3-1.76-8.79-.96a.63.63 0 1 1-.28-1.22c3.8-.87 7.08-.5 9.72 1.12.3.18.4.57.2.86zm1.23-2.74a.78.78 0 0 1-1.08.26c-2.7-1.66-6.8-2.14-9.99-1.17a.78.78 0 1 1-.45-1.49c3.63-1.1 8.16-.57 11.26 1.33.37.22.49.7.26 1.07zm.1-2.85C14.74 8.94 9.4 8.76 6.3 9.7a.94.94 0 1 1-.54-1.8c3.56-1.08 9.46-.87 13.2 1.35a.94.94 0 0 1-.96 1.61z"/></svg></div>
+      <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist">Spotify</small></div>
+    </div>
+    <div class="npbtns">
+      <div class="rb" onclick="media('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></div>
+      <div class="rb play" onclick="media('play')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="rb" onclick="media('next')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg></div>
+    </div>
+    <div class="sep"></div>
+    <div class="tog">
+      <div class="toggle bright">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
+        <input type="range" min="10" max="255" value="180" id="bright" oninput="setBright(this.value)">
+      </div>
+      <div class="toggle hide" id="colorTog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+        <div class="swatches" id="sw"></div>
+      </div>
+      <div class="src hide" id="srcTog">
+        <button class="sel" onclick="setSrc(0,this)">Media</button><button onclick="setSrc(1,this)">Radio</button><button onclick="setSrc(2,this)">AUX</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="chill"><div class="ct" id="ctime">--:--<span id="campm"></span></div><div class="cd" id="cdate"></div></div>
+
+<div id="settings">
+  <div class="close" id="sclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
+  <h2>Settings</h2>
+  <div class="srow">
+    <div><div class="lbl">Background</div><div class="desc">Image, solid dark, or Matrix rain in your accent color</div></div>
+    <div class="seg" id="bgSeg"><button data-m="wp">Image</button><button data-m="solid">Solid</button><button data-m="matrix">Matrix</button></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Matrix frame rate</div><div class="desc">Rain speed stays the same; lower = calmer, lighter on the radio</div></div>
+    <div class="seg" id="rateSeg"><button data-f="24">24</button><button data-f="20">20</button><button data-f="18">18</button></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Matrix fall rate</div><div class="desc">Default, Slow (68%), or Ultra slow (25%) for park-and-chill</div></div>
+    <div class="seg" id="fallSeg"><button data-s="default">Default</button><button data-s="slow">Slow</button><button data-s="ultra">Ultra slow</button></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Show FPS</div><div class="desc">Frame counter for testing the Matrix rain</div></div>
+    <button class="sbtn ghost" id="fpsBtn">Off</button>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Wallpaper</div><div class="desc">Pick an image from storage, or choose a preset</div>
+      <div class="wpicks" id="wpicks"></div>
+    </div>
+    <button class="sbtn" id="pickWp">Choose image</button>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">No wallpaper</div><div class="desc">Solid dark background</div></div>
+    <button class="sbtn ghost" id="clearWp">Use solid</button>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Accent color</div><div class="desc">Used for highlights and controls</div></div>
+    <div class="swatches" id="accentSw"></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Updates</div><div class="desc" id="updVer">Installed version</div>
+      <div class="desc" id="updMsg" style="color:var(--txt);margin-top:4px;"></div>
+      <div class="desc" id="updNotes" style="margin-top:2px;"></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="sbtn" id="updInstall" style="display:none;">Install now</button>
+      <button class="sbtn ghost" id="updCheck">Check for updates</button>
+    </div>
+  </div>
+  <div style="padding:16px 0;">
+    <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
+    <div class="desc">Tap to show or hide. Up to 10, in the order you pick.</div>
+    <div class="applist" id="applist"></div>
+  </div>
+</div>
+
+<script>
+  var A = window.Android || {};
+  function has(fn){ try{ return A && typeof A[fn]==='function'; }catch(e){ return false; } }
+
+  /* ---- clock ---- */
+  function tick(){
+    var d=new Date(), h=d.getHours(), m=d.getMinutes();
+    var ap=h>=12?'PM':'AM'; var h12=h%12; if(h12===0)h12=12;
+    document.getElementById('time').firstChild.nodeValue=h12+':'+(m<10?'0':'')+m;
+    document.getElementById('ampm').textContent=ap;
+    var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var mon=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('date').textContent=days[d.getDay()]+', '+mon[d.getMonth()]+' '+d.getDate();
+    document.getElementById('ctime').firstChild.nodeValue=h12+':'+(m<10?'0':'')+m;
+    document.getElementById('campm').textContent=ap;
+    document.getElementById('cdate').textContent=document.getElementById('date').textContent;
+  }
+  tick(); setInterval(tick,10000);
+
+  /* ---- app grid ---- */
+  var COLORS={ 'com.spotify.music':'#1DB954','com.andrerinas.headunitrevived':'#2f6bd6',
+    'com.zhonghong.zhbt':'#2f7fff','com.three.launcher':'#4d9bff' };
+  var FALL=['#4d9bff','#1DB954','#ff8a3d','#bf5af2','#ff5a5f','#34c759','#ffbe36','#2f7fff','#8a8a90','#17c0c0'];
+  function colorFor(pkg,i){ return COLORS[pkg]||FALL[i%FALL.length]; }
+  function initials(label){ var p=label.trim().split(/\s+/); return (p[0][0]||'?').toUpperCase(); }
+
+  var DEMO=[{label:'Android Auto',pkg:'com.andrerinas.headunitrevived'},{label:'Spotify',pkg:'com.spotify.music'},
+    {label:'Bluetooth',pkg:'com.zhonghong.zhbt'},{label:'Radio',pkg:'r'},{label:'Files',pkg:'f'},
+    {label:'Phone',pkg:'p'},{label:'Camera',pkg:'c'},{label:'EQ',pkg:'e'},{label:'Hub',pkg:'com.claude.simplehub'},{label:'Settings',pkg:'s'}];
+  var ALL=[], AMAP={};
+  function fetchAll(){
+    ALL=[];
+    if(has('listAllApps')){ try{ ALL=JSON.parse(A.listAllApps()); }catch(e){} }
+    if(!ALL.length && has('listApps')){ try{ ALL=JSON.parse(A.listApps()); }catch(e){} }
+    if(!ALL.length) ALL=DEMO;
+    AMAP={}; ALL.forEach(function(a){ AMAP[a.pkg]=a; });
+  }
+  function defaultPkgs(){
+    if(has('listApps')){ try{ return JSON.parse(A.listApps()).map(function(a){return a.pkg;}); }catch(e){} }
+    return ALL.slice(0,10).map(function(a){return a.pkg;});
+  }
+  function selectedPkgs(){
+    var s=has('getPref')?A.getPref('apps'):'';
+    if(s&&s.length){ return s.split(',').filter(function(p){return AMAP[p];}); }
+    return defaultPkgs();
+  }
+  function saveSel(arr){ if(has('setPref')) A.setPref('apps', arr.join(',')); }
+  function iconCell(a,i){
+    if(a&&a.icon) return ['<img src="data:image/png;base64,'+a.icon+'">','rgba(255,255,255,.07)'];
+    return [initials(a?a.label:'?'), colorFor(a?a.pkg:'',i)];
+  }
+  function renderGrid(){
+    var g=document.getElementById('grid'); g.innerHTML='';
+    selectedPkgs().slice(0,10).forEach(function(pkg,i){
+      var a=AMAP[pkg]; if(!a) return;
+      var el=document.createElement('div'); el.className='app';
+      var c=iconCell(a,i);
+      el.innerHTML='<div class="ic" style="background:'+c[1]+'">'+c[0]+'</div><span>'+a.label+'</span>';
+      el.onclick=function(){ if(has('launch')) A.launch(pkg); };
+      g.appendChild(el);
+    });
+  }
+  function renderPicker(){
+    var box=document.getElementById('applist'); if(!box) return; box.innerHTML='';
+    var sel=selectedPkgs();
+    var cnt=document.getElementById('appCount'); if(cnt) cnt.textContent='('+sel.length+'/10)';
+    ALL.forEach(function(a){
+      var on=sel.indexOf(a.pkg)>=0;
+      var row=document.createElement('div'); row.className='appitem'+(on?' on':'');
+      var ic=a.icon?'<img src="data:image/png;base64,'+a.icon+'">':'<div style="width:36px;height:36px;border-radius:10px;background:'+colorFor(a.pkg,0)+';display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600">'+initials(a.label)+'</div>';
+      row.innerHTML=ic+'<div class="nm">'+a.label+'</div><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>';
+      row.onclick=function(){
+        var cur=selectedPkgs(); var idx=cur.indexOf(a.pkg);
+        if(idx>=0){ cur.splice(idx,1); } else { if(cur.length>=10) return; cur.push(a.pkg); }
+        saveSel(cur); renderGrid(); renderPicker();
+      };
+      box.appendChild(row);
+    });
+  }
+  function loadApps(){ fetchAll(); renderGrid(); renderPicker(); }
+
+  /* ---- media (MediaSession via bridge; demo otherwise) ---- */
+  function media(cmd){ if(has('media')) A.media(cmd); }
+  function refreshNP(){
+    if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
+      document.getElementById('npTitle').textContent=np.title||'Not playing';
+      document.getElementById('npArtist').textContent=np.artist||''; }catch(e){} }
+  }
+  setInterval(refreshNP,4000); refreshNP();
+
+  /* ---- brightness (standard Android, reliable) ---- */
+  function setBright(v){ if(has('setBrightness')) A.setBrightness(parseInt(v,10)); }
+
+  /* ---- MCU best-effort: color + source ---- */
+  var mcu={};
+  try{ if(has('mcuStatus')) mcu=JSON.parse(A.mcuStatus()); }catch(e){}
+  if(mcu.acc) document.getElementById('accChip').classList.remove('hide');
+  if(mcu.light) document.getElementById('colorTog').classList.remove('hide');
+  if(mcu.source) document.getElementById('srcTog').classList.remove('hide');
+
+  var LIGHTS=[['#ff8a3d',1],['#ff5a5f',2],['#bf5af2',3],['#4d9bff',4],['#1DB954',5],['#ffffff',0]];
+  var sw=document.getElementById('sw');
+  LIGHTS.forEach(function(c,i){ var d=document.createElement('div'); d.className='sw'+(i===3?' sel':'');
+    d.style.background=c[0]; d.onclick=function(){ document.querySelectorAll('#sw .sw').forEach(function(x){x.classList.remove('sel');});
+      d.classList.add('sel'); if(has('setLightColor')) A.setLightColor(c[1]); }; sw.appendChild(d); });
+  function setSrc(n,btn){ document.querySelectorAll('#srcTog button').forEach(function(x){x.classList.remove('sel');});
+    btn.classList.add('sel'); if(has('setSource')) A.setSource(n); }
+
+  /* ---- matrix rain (2 parallax layers, 24fps cap, accent-colored) ---- */
+  var MX=(function(){
+    var GL='ｦｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:.=*+-<>|';
+    var STEP=1000/24, FONT='monospace,sans-serif', K=1, S=1; // S = fall-speed multiplier (1 default, .68 slow); K scales motion/fade so rain speed looks the same at any fps
+    var color='#ff6a1a', running=false, raf=0, last=0, sized=false;
+    var showFps=false, frames=0, fpsT=0, fpsEl=document.getElementById('fps');
+    function rnd(a,b){ return a+Math.random()*(b-a); }
+    function glyph(){ return GL.charAt((Math.random()*GL.length)|0); }
+
+    // scale = canvas resolution vs screen (back layer is softer/smaller), cell = glyph size in CSS px
+    function Layer(id,o){
+      var c=document.getElementById(id), x=c.getContext('2d');
+      var L={cols:[],w:0,h:0,cs:0,rows:0};
+      function drop(first){
+        return {y: first ? -rnd(0,L.rows*1.3) : -rnd(1,L.rows*o.gap), v:rnd(o.vMin,o.vMax), last:-99, g:''};
+      }
+      function clearCell(px,row){
+        if(o.opaque){ x.fillStyle='#0a0a0c'; x.fillRect(px-L.cs/2,row*L.cs,L.cs,L.cs); }
+        else x.clearRect(px-L.cs/2,row*L.cs,L.cs,L.cs);
+      }
+      L.resize=function(){
+        var s=(window.devicePixelRatio||1)*o.scale;
+        L.w=c.width=Math.round(innerWidth*s); L.h=c.height=Math.round(innerHeight*s);
+        L.cs=Math.max(6,Math.round(o.cell*s)); L.rows=Math.ceil(L.h/L.cs);
+        L.cols=[]; var n=Math.ceil(L.w/L.cs); for(var i=0;i<n;i++) L.cols.push(drop(true));
+        x.font=L.cs+'px '+FONT; x.textBaseline='top'; x.textAlign='center';
+        if(o.opaque){ x.fillStyle='#0a0a0c'; x.fillRect(0,0,L.w,L.h); } else x.clearRect(0,0,L.w,L.h);
+      };
+      L.step=function(){
+        // fade the whole layer a little each frame -> trails
+        var fd=(1-Math.pow(1-o.fade,K*S)).toFixed(4);
+        if(o.opaque){ x.fillStyle='rgba(10,10,12,'+fd+')'; x.fillRect(0,0,L.w,L.h); }
+        else { x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,'+fd+')';
+               x.fillRect(0,0,L.w,L.h); x.globalCompositeOperation='source-over'; }
+        var cs=L.cs, rows=L.rows, cols=L.cols;
+        for(var i=0;i<cols.length;i++){
+          var d=cols[i]; d.y+=d.v*K*S; var r=Math.floor(d.y);
+          if(r===d.last) continue;
+          var px=i*cs+cs/2;
+          // previous head turns into accent trail (same glyph)
+          if(d.last>=0 && d.last<rows){ clearCell(px,d.last); x.fillStyle=color; x.fillText(d.g,px,d.last*cs); }
+          // at lower fps a fast drop can skip a row: fill the gap so trails stay solid
+          for(var s=Math.max(d.last+1,0); s<r && s<rows; s++){ clearCell(px,s); x.fillStyle=color; x.fillText(glyph(),px,s*cs); }
+          // new white head
+          if(r>=0 && r<rows){ d.g=glyph(); x.fillStyle='#fff6ec'; x.fillText(d.g,px,r*cs); }
+          d.last=r;
+          if(r>=rows) cols[i]=drop(false);
+        }
+        // a couple of glyphs flicker inside trails (classic look)
+        for(var k=0;k<o.flicker;k++){
+          var j=(Math.random()*cols.length)|0, dd=cols[j], rr=dd.last-1-((Math.random()*8)|0);
+          if(rr>=0 && rr<rows){ var p=j*cs+cs/2; clearCell(p,rr); x.fillStyle=color; x.fillText(glyph(),p,rr*cs); }
+        }
+      };
+      return L;
+    }
+    var B=Layer('mxB',{scale:.6, cell:15, vMin:.22, vMax:.5,  fade:.07, gap:.5, opaque:true,  flicker:1});
+    var F=Layer('mxF',{scale:1,  cell:21, vMin:.4,  vMax:.95, fade:.09, gap:1.2, opaque:false, flicker:2});
+
+    function loop(t){
+      if(!running) return;
+      raf=requestAnimationFrame(loop);
+      if(!last){ last=t; fpsT=t; }
+      if(t-last<STEP-3) return;             // fps cap (24/20/18)
+      last+=STEP; if(t-last>STEP*3) last=t;  // don't burst after a stall
+      B.step(); F.step();
+      if(showFps){ frames++; if(t-fpsT>=1000){ fpsEl.textContent=Math.round(frames*1000/(t-fpsT))+' fps'; frames=0; fpsT=t; } }
+    }
+    function resize(){ B.resize(); F.resize(); sized=true; }
+    window.addEventListener('resize',function(){ if(running) resize(); else sized=false; });
+    return {
+      start:function(){ if(running) return; if(!sized) resize(); running=true; last=0; frames=0; raf=requestAnimationFrame(loop); },
+      stop:function(){ running=false; if(raf) cancelAnimationFrame(raf); raf=0; },
+      setColor:function(c){ color=c; },
+      setRate:function(f){ STEP=1000/f; K=24/f; last=0; frames=0; },
+      setSpeed:function(s){ S=s; },
+      _ff:function(n){ if(!sized) resize(); for(var i=0;i<n;i++){ B.step(); F.step(); } }, // test hook: fast-forward n frames
+      setFps:function(on){ showFps=on; frames=0; fpsT=0; last=0; fpsEl.style.display=on?'block':'none'; fpsEl.textContent='-- fps'; }
+    };
+  })();
+
+  /* ---- accent ---- */
+  var ACCENTS=['#ff6a1a','#4d9bff','#1DB954','#bf5af2','#ff5a5f','#ffbe36'];
+  var curAccent=(has('getPref')&&A.getPref('accent'))||'#ff6a1a';
+  if(curAccent==='#ff8a3d'){ curAccent='#ff6a1a'; if(has('setPref')) A.setPref('accent','#ff6a1a'); }
+  function setAccent(c,save){ document.documentElement.style.setProperty('--accent',c==='#ffffff'?'#e8e8ea':c);
+    MX.setColor(c);
+    curAccent=c; if(save!==false && has('setPref')) A.setPref('accent',c);
+    document.querySelectorAll('#accentSw .sw').forEach(function(x){ x.classList.toggle('sel', x.getAttribute('data-c')===c); }); }
+  var accentSw=document.getElementById('accentSw');
+  ACCENTS.forEach(function(c){ var d=document.createElement('div'); d.className='sw'; d.setAttribute('data-c',c);
+    d.style.background=c; d.onclick=function(){ setAccent(c); }; accentSw.appendChild(d); });
+  setAccent(curAccent,false);
+
+  /* ---- wallpaper ---- */
+  function applyWp(uri){
+    if(uri){ document.getElementById('wp').style.backgroundImage="url('"+uri+"')"; document.body.classList.add('haswp'); }
+    else { document.getElementById('wp').style.backgroundImage='none'; document.body.classList.remove('haswp'); }
+  }
+  function loadWp(){ if(has('getWallpaper')){ var u=A.getWallpaper(); applyWp(u&&u.length?u:null); } }
+
+  /* ---- settings sheet ---- */
+  document.getElementById('gear').onclick=function(){ document.getElementById('settings').classList.add('open'); };
+  document.getElementById('sclose').onclick=function(){ document.getElementById('settings').classList.add('open')&&0; document.getElementById('settings').classList.remove('open'); };
+  document.getElementById('pickWp').onclick=function(){ if(has('pickWallpaper')) A.pickWallpaper(); };
+  document.getElementById('clearWp').onclick=function(){ if(has('clearWallpaper')) A.clearWallpaper(); applyWp(null); setBg('solid'); };
+
+  /* called by native after wallpaper chosen */
+  window.onWallpaperChanged=function(uri){ applyWp(uri&&uri.length?uri:null); if(uri&&uri.length) setBg('wp'); };
+
+  /* ---- background mode: wp | solid | matrix ---- */
+  function wpUri(){ if(has('getWallpaper')){ var u=A.getWallpaper(); return u&&u.length?u:null; } return null; }
+  var bgMode=(has('getPref')&&A.getPref('bg'))||(wpUri()?'wp':'solid');
+  if(bgMode==='wp' && !wpUri()) bgMode='solid';   // never pop the picker at launch
+  function setBg(m,save){
+    if(m==='wp' && !wpUri()){ if(has('pickWallpaper')) A.pickWallpaper(); return; } // no image yet: pick one
+    bgMode=m; if(save!==false && has('setPref')) A.setPref('bg',m);
+    document.querySelectorAll('#bgSeg button').forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-m')===m); });
+    if(m==='matrix'){ document.body.classList.add('matrix'); MX.start(); }
+    else { document.body.classList.remove('matrix'); MX.stop(); }
+    if(m==='wp') applyWp(wpUri()); else if(m==='solid') applyWp(null);
+  }
+  document.querySelectorAll('#bgSeg button').forEach(function(b){ b.onclick=function(){ setBg(b.getAttribute('data-m')); }; });
+
+  var fpsOn=has('getPref')&&A.getPref('fps')==='1';
+  function setFpsUi(on){ fpsOn=on; MX.setFps(on); document.getElementById('fpsBtn').textContent=on?'On':'Off'; }
+  document.getElementById('fpsBtn').onclick=function(){ setFpsUi(!fpsOn); if(has('setPref')) A.setPref('fps',fpsOn?'1':'0'); };
+
+  var rate=+((has('getPref')&&A.getPref('rate'))||24); if([24,20,18].indexOf(rate)<0) rate=24;
+  function setRate(f,save){
+    rate=f; MX.setRate(f); if(save!==false && has('setPref')) A.setPref('rate',''+f);
+    document.querySelectorAll('#rateSeg button').forEach(function(b){ b.classList.toggle('sel', +b.getAttribute('data-f')===f); });
+  }
+  document.querySelectorAll('#rateSeg button').forEach(function(b){ b.onclick=function(){ setRate(+b.getAttribute('data-f')); }; });
+
+  var fall=(has('getPref')&&A.getPref('fall'))||'default'; if(['default','slow','ultra'].indexOf(fall)<0) fall='default';
+  function setFall(m,save){
+    fall=m; MX.setSpeed(m==='ultra'?0.25:m==='slow'?0.68:1); if(save!==false && has('setPref')) A.setPref('fall',m);
+    document.querySelectorAll('#fallSeg button').forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-s')===m); });
+  }
+  document.querySelectorAll('#fallSeg button').forEach(function(b){ b.onclick=function(){ setFall(b.getAttribute('data-s')); }; });
+
+  /* moon button: park-and-chill view (tap anywhere to exit) */
+  document.getElementById('moon').onclick=function(){ tick(); document.body.classList.add('chill'); };
+  document.getElementById('chill').onclick=function(){ document.body.classList.remove('chill'); };
+
+  /* OTA updates: manual only. Check -> "Update found" -> Install now. */
+  (function(){
+    var ver=document.getElementById('updVer'), msg=document.getElementById('updMsg'),
+        notes=document.getElementById('updNotes'), chk=document.getElementById('updCheck'),
+        ins=document.getElementById('updInstall');
+    function showVer(){ if(has('appVersion')) ver.textContent='Installed: v'+A.appVersion(); }
+    showVer();
+    if(has('uiStatus')){ var n=A.uiStatus(); if(n) msg.textContent=n; }
+    if(!has('checkUpdate')){ chk.style.display='none'; return; }
+    /* hidden test switch: 5 quick taps on the version line */
+    var taps=0, tapT=0;
+    ver.onclick=function(){ taps++; clearTimeout(tapT); tapT=setTimeout(function(){taps=0;},1500);
+      if(taps>=5 && has('toggleTestSource')){ taps=0; var t=A.toggleTestSource(); showVer(); msg.textContent=t?'Test source ON (laptop)':'Test source OFF (GitHub)'; } };
+    function lock(on){ chk.disabled=on; chk.style.opacity=on?.5:1; }
+    chk.onclick=function(){ if(chk.disabled) return; lock(true); ins.style.display='none'; notes.textContent=''; msg.textContent='Checking...'; A.checkUpdate(); };
+    ins.onclick=function(){ ins.style.display='none'; lock(true); msg.textContent='Starting...'; A.installUpdate(); };
+    window.onUpd=function(o){
+      msg.textContent=o.msg||'';
+      if(o.state==='found'){
+        notes.textContent=(o.notes||'')+(o.size?'  ('+Math.round(o.size/1024)+' KB)':'');
+        ins.style.display=''; lock(false);
+      }
+      if(o.state==='error'||o.state==='none'){ lock(false); }
+    };
+  })();
+
+  /* native pauses us when Hub Home goes to the background */
+  window.hubPause=function(){ MX.stop(); };
+  window.hubResume=function(){ if(bgMode==='matrix') MX.start(); };
+
+  /* init */
+  loadApps(); setFpsUi(fpsOn); setRate(rate,false); setFall(fall,false); setBg(bgMode,false);
+  /* tell native we started fine (stops the UI-update rollback watchdog) — keep this LAST */
+  if(has('uiOk')) A.uiOk();
+</script>
+</body>
+</html>

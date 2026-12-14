@@ -1,0 +1,357 @@
+package com.three.launcher;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebSettings;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity {
+
+    private WebView web;
+    private SharedPreferences prefs;
+    private Updater updater;
+    private static final int RC_WALLPAPER = 101;
+
+    // Preferred order; installed ones appear first, rest fill remaining slots.
+    private static final String[] PINNED = {
+        "com.andrerinas.headunitrevived",
+        "com.spotify.music",
+        "com.zhonghong.zhbt",
+        "com.mediatek.filemanager",
+        "com.claude.simplehub",
+        "android.settings"
+    };
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("cfg", MODE_PRIVATE);
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setDomStorageEnabled(true);
+        web.setBackgroundColor(0xFF0A0A0C);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        updater = new Updater(this, new Updater.Report() {
+            public void send(final org.json.JSONObject o) {
+                web.post(new Runnable(){ public void run(){
+                    web.evaluateJavascript("window.onUpd&&window.onUpd(" + o.toString() + ")", null);
+                    if ("reload".equals(o.optString("state"))) web.postDelayed(new Runnable(){ public void run(){ loadUi(); }}, 800);
+                }});
+            }
+        });
+        setContentView(web);
+        immersive();
+        loadUi();
+    }
+
+    // ---- UI loading with automatic rollback ----
+    // A downloaded (signed, hash-checked) UI replaces the built-in index.html only if it was made
+    // for this exact APK version. If it doesn't call Android.uiOk() within 10 s, or failed to on
+    // the last 2 launches, we delete it and fall back to the built-in UI.
+    private volatile boolean uiOk;
+    private String uiNote = "";
+
+    private void loadUi() {
+        uiOk = false;
+        SharedPreferences sp = updater.prefs();
+        final File f = updater.uiFile();
+        final int rev = updater.uiRev();
+        if (rev <= 0) {
+            if (f.exists()) f.delete();      // left over from an older APK: built-in is newer
+            web.loadUrl("file:///android_asset/index.html");
+            return;
+        }
+        int boots = sp.getInt("uiBoots", 0);
+        String html = null;
+        if (boots < 2 && f.exists()) { try { html = readFile(f); } catch (Exception ignored) {} }
+        if (html == null) { rollbackUi(rev, "UI r" + rev + " didn't start, rolled back to built-in"); return; }
+        sp.edit().putInt("uiBoots", boots + 1).commit();
+        web.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "utf-8", null);
+        web.postDelayed(new Runnable(){ public void run(){
+            if (!uiOk && updater.uiRev() == rev) rollbackUi(rev, "UI r" + rev + " didn't load, rolled back to built-in");
+        }}, 10000);
+    }
+
+    private void rollbackUi(int rev, String note) {
+        updater.uiFile().delete();
+        updater.prefs().edit().putInt("uiRev", 0).putInt("uiBoots", 0).putInt("uiBad", rev).commit();
+        uiNote = note;
+        uiOk = false;
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    private static String readFile(File f) throws Exception {
+        InputStream in = new java.io.FileInputStream(f);
+        try {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] b = new byte[65536]; int n;
+            while ((n = in.read(b)) > 0) bos.write(b, 0, n);
+            return bos.toString("UTF-8");
+        } finally { in.close(); }
+    }
+
+    // Stop all WebView JS/animation while Hub Home is in the background
+    // (e.g. behind Android Auto) so the Matrix rain costs zero CPU there.
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (web != null) {
+            web.loadUrl("javascript:window.hubPause&&window.hubPause()");
+            web.onPause();
+            web.pauseTimers();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.resumeTimers();
+            web.onResume();
+            web.loadUrl("javascript:window.hubResume&&window.hubResume()");
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (f) immersive();
+    }
+
+    private void immersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    private String wpPath() { return new File(getFilesDir(), "wallpaper.jpg").getAbsolutePath(); }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == RC_WALLPAPER && res == RESULT_OK && data != null && data.getData() != null) {
+            try {
+                InputStream in = getContentResolver().openInputStream(data.getData());
+                FileOutputStream out = new FileOutputStream(wpPath());
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                in.close(); out.close();
+                final String uri = "file://" + wpPath() + "?t=" + System.currentTimeMillis();
+                web.post(new Runnable(){ public void run(){ web.loadUrl("javascript:window.onWallpaperChanged('" + uri + "')"); }});
+            } catch (Exception e) {}
+        }
+    }
+
+    // ---------------- JS bridge ----------------
+    class Bridge {
+
+        @JavascriptInterface
+        public String listApps() {
+            PackageManager pm = getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> all = pm.queryIntentActivities(main, 0);
+            List<String> order = new ArrayList<String>();
+            List<ResolveInfo> chosen = new ArrayList<ResolveInfo>();
+            // pinned first
+            for (String p : PINNED) {
+                for (ResolveInfo ri : all) {
+                    if (ri.activityInfo.packageName.equals(p) && !order.contains(p)) {
+                        chosen.add(ri); order.add(p); break;
+                    }
+                }
+            }
+            // fill rest (skip self + already added)
+            for (ResolveInfo ri : all) {
+                String p = ri.activityInfo.packageName;
+                if (order.contains(p)) continue;
+                if (p.equals(getPackageName())) continue;
+                chosen.add(ri); order.add(p);
+                if (chosen.size() >= 10) break;
+            }
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < chosen.size() && i < 10; i++) {
+                ResolveInfo ri = chosen.get(i);
+                String label = String.valueOf(ri.loadLabel(pm)).replace("\\", " ").replace("\"", "'");
+                String pkg = ri.activityInfo.packageName;
+                String icon = "";
+                try { icon = iconB64(ri.loadIcon(pm)); } catch (Exception e) {}
+                if (i > 0) sb.append(",");
+                sb.append("{\"label\":\"").append(label).append("\",\"pkg\":\"").append(pkg)
+                  .append("\",\"icon\":\"").append(icon).append("\"}");
+            }
+            sb.append("]");
+            return sb.toString();
+        }
+
+        @JavascriptInterface
+        public String listAllApps() {
+            PackageManager pm = getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN, null);
+            main.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> all = pm.queryIntentActivities(main, 0);
+            try { java.util.Collections.sort(all, new ResolveInfo.DisplayNameComparator(pm)); } catch (Exception e) {}
+            StringBuilder sb = new StringBuilder("[");
+            java.util.HashSet<String> seen = new java.util.HashSet<String>();
+            boolean first = true;
+            for (ResolveInfo ri : all) {
+                String pkg = ri.activityInfo.packageName;
+                if (pkg.equals(getPackageName())) continue;
+                if (!seen.add(pkg)) continue;
+                String label = String.valueOf(ri.loadLabel(pm)).replace("\\", " ").replace("\"", "'");
+                String icon = "";
+                try { icon = iconB64(ri.loadIcon(pm)); } catch (Exception e) {}
+                if (!first) sb.append(",");
+                first = false;
+                sb.append("{\"label\":\"").append(label).append("\",\"pkg\":\"").append(pkg)
+                  .append("\",\"icon\":\"").append(icon).append("\"}");
+            }
+            sb.append("]");
+            return sb.toString();
+        }
+
+        @JavascriptInterface
+        public void launch(final String pkg) {
+            runOnUiThread(new Runnable(){ public void run(){
+                try {
+                    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
+                } catch (Exception e) {}
+            }});
+        }
+
+        @JavascriptInterface
+        public void pickWallpaper() {
+            runOnUiThread(new Runnable(){ public void run(){
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "Wallpaper"), RC_WALLPAPER);
+                } catch (Exception e) {}
+            }});
+        }
+
+        @JavascriptInterface
+        public String getWallpaper() {
+            File f = new File(wpPath());
+            return f.exists() ? ("file://" + f.getAbsolutePath() + "?t=" + f.lastModified()) : "";
+        }
+
+        @JavascriptInterface
+        public void clearWallpaper() {
+            try { new File(wpPath()).delete(); } catch (Exception e) {}
+        }
+
+        @JavascriptInterface
+        public void setBrightness(int v) {
+            if (v < 5) v = 5; if (v > 255) v = 255;
+            final int val = v;
+            try {
+                Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, val);
+            } catch (Exception e) {}
+            runOnUiThread(new Runnable(){ public void run(){
+                try {
+                    WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.screenBrightness = val / 255f;
+                    getWindow().setAttributes(lp);
+                } catch (Exception e) {}
+            }});
+        }
+
+        @JavascriptInterface
+        public void media(String cmd) {
+            int code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+            if ("next".equals(cmd)) code = KeyEvent.KEYCODE_MEDIA_NEXT;
+            else if ("prev".equals(cmd)) code = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+            try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+                am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+            } catch (Exception e) {}
+        }
+
+        @JavascriptInterface
+        public String nowPlaying() { return Mcu.nowPlaying(MainActivity.this); }
+
+        @JavascriptInterface
+        public String getPref(String k) { return prefs.getString(k, ""); }
+
+        @JavascriptInterface
+        public void setPref(String k, String v) { prefs.edit().putString(k, v).apply(); }
+
+        // ---- OTA (manual only: nothing runs until the user taps) ----
+        @JavascriptInterface
+        public String appVersion() {
+            int r = updater.uiRev();
+            return updater.installedName() + " (" + updater.installedCode() + ")" + (r > 0 ? " UI r" + r : "")
+                + (updater.testMode() ? "  [TEST SOURCE: laptop]" : "");
+        }
+        /** The page calls this once it finished starting; stops the rollback watchdog. */
+        @JavascriptInterface
+        public void uiOk() { uiOk = true; updater.prefs().edit().putInt("uiBoots", 0).commit(); }
+        /** One-time note for the Updates row, e.g. after an automatic rollback. */
+        @JavascriptInterface
+        public String uiStatus() { String n = uiNote; uiNote = ""; return n; }
+        /** Hidden: 5 taps on the version line switches between GitHub and the laptop test server. */
+        @JavascriptInterface
+        public boolean toggleTestSource() { return updater.toggleTest(); }
+        @JavascriptInterface
+        public void checkUpdate() { updater.check(); }
+        @JavascriptInterface
+        public void installUpdate() { updater.install(); }
+
+        // ---- MCU best-effort (reflection) ----
+        @JavascriptInterface
+        public String mcuStatus() { return Mcu.status(); }
+        @JavascriptInterface
+        public void setLightColor(int c) { Mcu.setLightColor(c); }
+        @JavascriptInterface
+        public void setSource(int n) { Mcu.setSource(n); }
+    }
+
+    // ---------------- icon helper ----------------
+    private static String iconB64(Drawable d) {
+        int sz = 96;
+        Bitmap bmp = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        d.setBounds(0, 0, sz, sz);
+        d.draw(c);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
+        return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+    }
+}
