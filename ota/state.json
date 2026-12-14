@@ -1,10 +1,10 @@
 {
-    "versionCode":  19,
-    "versionName":  "2.8",
-    "nativeHash":  "f17d663f7e8d2430e09ff1128469df774cbe6d299b06c017a6d8e3acbdce8b8a",
-    "apk":  "HubHome-19.apk",
-    "sha256":  "7e90f9e0e92cf118810450a8b3fd7e4f13f00439ace613fc9c1515641e647381",
-    "size":  123956,
-    "notes":  "Local source no longer has a built-in address; enter your own in the Dev tab.",
+    "versionCode":  20,
+    "versionName":  "2.9",
+    "nativeHash":  "71fd31fd19bdf31fd1b4b943975f98bc5e6449c340b1805ea669a9774a6e3daa",
+    "apk":  "HubHome-20.apk",
+    "sha256":  "3591ae9be53a75ef17c2ecd575b1f8c43ded7dcc8123d9ad603efcbe10d76f0a",
+    "size":  128052,
+    "notes":  "Home pages (up to 3, swipe), long-press for App info, optional use as the home screen.",
     "uiRev":  0
 }

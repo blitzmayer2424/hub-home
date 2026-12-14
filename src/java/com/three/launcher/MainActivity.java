@@ -176,6 +176,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---- home-screen behaviour (only matters if the user picked Hub Home as their home app) ----
+    /** Home pressed while we're already up: close whatever's open and go to page 1. Never reloads. */
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (web != null && i != null && i.hasCategory(Intent.CATEGORY_HOME)) {
+            web.evaluateJavascript("window.hubHome&&window.hubHome()", null);
+        }
+    }
+
+    /** Back closes Settings / the chill screen. As the home screen it never closes Hub Home itself. */
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("window.hubBack?String(window.hubBack()):'false'", new android.webkit.ValueCallback<String>() {
+            public void onReceiveValue(String v) {
+                if (v != null && v.contains("true")) return;                  // the page handled it
+                if (!isDefaultHome()) MainActivity.super.onBackPressed();      // normal app: back = leave
+            }
+        });
+    }
+
+    private boolean isDefaultHome() {
+        try {
+            Intent h = new Intent(Intent.ACTION_MAIN); h.addCategory(Intent.CATEGORY_HOME);
+            ResolveInfo r = getPackageManager().resolveActivity(h, PackageManager.MATCH_DEFAULT_ONLY);
+            return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+        } catch (Exception e) { return false; }
+    }
+
     @Override
     public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
@@ -288,6 +318,19 @@ public class MainActivity extends Activity {
             writeAtomic(f, fresh);
             return fresh;
         }
+        /** Long-press on a tile: Android's "App info" page for that app. */
+        @JavascriptInterface
+        public void appInfo(final String pkg) {
+            if (pkg == null || !pkg.matches("[A-Za-z0-9_.]{1,200}")) return;
+            runOnUiThread(new Runnable(){ public void run(){
+                try {
+                    Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) {}
+            }});
+        }
+
         @JavascriptInterface
         public void launch(final String pkg) {
             runOnUiThread(new Runnable(){ public void run(){

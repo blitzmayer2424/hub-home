@@ -28,8 +28,16 @@
   .chip svg{width:16px;height:16px;}
   .chip.on{color:#8be38b;}
   .chip.hide{display:none;}
-  .grid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);
-    gap:16px 24px;margin:22px 2px;align-content:center;}
+  /* home pages: only the app grid slides; clock, media bar and background stay put */
+  .pager{flex:1;position:relative;overflow:hidden;margin:22px 2px 6px;touch-action:pan-y;}
+  .strip{display:flex;height:100%;will-change:transform;}
+  .strip.anim{transition:transform .26s cubic-bezier(.2,.8,.2,1);}
+  .grid{flex:0 0 100%;height:100%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);
+    gap:16px 24px;align-content:center;}
+  .dots{display:flex;justify-content:center;gap:9px;height:8px;margin:0 0 12px;}
+  .dots.none{visibility:hidden;}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:.3;transition:opacity .2s;}
+  .dots i.on{opacity:1;}
   .app{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;
     transition:transform .1s ease;}
   .app:active{transform:scale(.92);}
@@ -151,7 +159,8 @@
     </div>
   </div>
 
-  <div class="grid" id="grid"></div>
+  <div class="pager" id="pager"><div class="strip" id="strip"><div class="grid" id="grid"></div></div></div>
+  <div class="dots none" id="dots"></div>
 
   <div class="nowbar">
     <div class="np">
@@ -331,22 +340,95 @@
     if(a&&a.icon) return ['<img src="data:image/png;base64,'+a.icon+'">','rgba(255,255,255,.07)'];
     return [initials(a?a.label:'?'), colorFor(a?a.pkg:'',i)];
   }
-  function renderGrid(){
-    var g=document.getElementById('grid'); g.innerHTML='';
-    selectedPkgs().slice(0,10).forEach(function(pkg,i){
-      var a=AMAP[pkg]; if(!a) return;
-      var el=document.createElement('div'); el.className='app';
-      var c=iconCell(a,i);
-      el.innerHTML='<div class="ic" style="background:'+c[1]+'">'+c[0]+'</div><span>'+a.label+'</span>';
-      el.onclick=function(){ if(has('launch')) A.launch(pkg); };
-      g.appendChild(el);
-    });
-    if(window.DJCAT) DJCAT.place(g);
+  /* ---- home pages: up to 3 pages of 10. The DJ cat (when on) takes page 1's last slot and pushes
+     that app to page 2. Pages after the first are only built when you swipe toward them. ---- */
+  var MAXPAGES=3, PAGES=[], page=0;
+  function maxApps(){ return MAXPAGES*10-((window.DJCAT&&DJCAT.isOn())?1:0); }
+  function tile(pkg,i){
+    var a=AMAP[pkg]; if(!a) return null;
+    var el=document.createElement('div'); el.className='app'; el.setAttribute('data-pkg',pkg);
+    var c=iconCell(a,i);
+    el.innerHTML='<div class="ic" style="background:'+c[1]+'">'+c[0]+'</div><span>'+a.label+'</span>';
+    el.onclick=function(){ if(PG.eat()) return; if(has('launch')) A.launch(pkg); };
+    return el;
   }
-  function renderPicker(){
+  function fillPage(n){
+    var p=PAGES[n]; if(!p||p.built) return; p.built=true;
+    p.pkgs.forEach(function(pkg,k){ var el=tile(pkg,n*10+k); if(el) p.el.appendChild(el); });
+    if(n===0&&window.DJCAT) DJCAT.place(p.cat?p.el:null);
+  }
+  function renderGrid(){
+    var strip=document.getElementById('strip'), g=document.getElementById('grid');
+    var apps=selectedPkgs().filter(function(p){ return AMAP[p]; }).slice(0,maxApps());
+    var cat=!!(window.DJCAT&&DJCAT.isOn()), first=cat?9:10;
+    var lists=[apps.slice(0,first)]; for(var k=first;k<apps.length;k+=10) lists.push(apps.slice(k,k+10));
+    while(strip.children.length>1) strip.removeChild(strip.lastChild);
+    g.innerHTML='';
+    PAGES=lists.map(function(l,n){
+      var el=n===0?g:document.createElement('div'); if(n>0){ el.className='grid'; strip.appendChild(el); }
+      return {el:el,pkgs:l,built:false,cat:n===0&&cat};
+    });
+    fillPage(0);
+    if(page>=PAGES.length) page=PAGES.length-1;
+    if(page>0) fillPage(page);
+    PG.go(page,false);
+  }
+  /* swipe between pages + long-press a tile for App info */
+  var PG=(function(){
+    var pager=document.getElementById('pager'), strip=document.getElementById('strip'), dots=document.getElementById('dots');
+    var x0=0,y0=0,t0=0,dx=0,drag=false,down=false,eat=false,lp=0,id=null;
+    function dotsUi(){
+      var n=PAGES.length;
+      if(n<2){ dots.className='dots none'; dots.innerHTML=''; return; }
+      dots.className='dots';
+      if(dots.children.length!==n){ dots.innerHTML=''; for(var k=0;k<n;k++) dots.appendChild(document.createElement('i')); }
+      for(var k=0;k<n;k++) dots.children[k].className=k===page?'on':'';
+    }
+    function place(px,anim){
+      strip.classList.toggle('anim',!!anim);
+      strip.style.transform='translateX(calc('+(-page*100)+'% + '+px+'px))';
+    }
+    function go(n,anim){ page=Math.max(0,Math.min(PAGES.length-1,n)); fillPage(page); place(0,anim); dotsUi(); }
+    function cancelLp(){ if(lp){ clearTimeout(lp); lp=0; } }
+    pager.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='mouse'&&e.button!==0) return;
+      down=true; drag=false; eat=false; dx=0; x0=e.clientX; y0=e.clientY; t0=Date.now(); id=e.pointerId;
+      var t=e.target.closest?e.target.closest('.app[data-pkg]'):null;
+      cancelLp();
+      if(t) lp=setTimeout(function(){ lp=0; if(!drag&&down){ eat=true; if(has('appInfo')) A.appInfo(t.getAttribute('data-pkg')); } },550);
+    });
+    pager.addEventListener('pointermove',function(e){
+      if(!down||e.pointerId!==id) return;
+      var mx=e.clientX-x0, my=e.clientY-y0;
+      if(!drag){
+        if(Math.abs(mx)>10||Math.abs(my)>10) cancelLp();
+        if(Math.abs(mx)>14&&Math.abs(mx)>Math.abs(my)&&PAGES.length>1){
+          drag=true; eat=true; fillPage(page-1); fillPage(page+1);
+          try{ pager.setPointerCapture(id); }catch(_){}
+        }
+      }
+      if(drag){
+        dx=mx;
+        if((page===0&&dx>0)||(page===PAGES.length-1&&dx<0)) dx=dx/3;          // rubber-band at the ends
+        place(dx,false);
+      }
+    });
+    function up(e){
+      if(!down||(e&&e.pointerId!==id)) return;
+      down=false; cancelLp();
+      if(!drag) return;
+      drag=false;
+      var w=pager.clientWidth||1, fast=Math.abs(dx)>40&&(Date.now()-t0)<250, n=page;
+      if(dx<-w*0.18||(fast&&dx<0)) n=page+1; else if(dx>w*0.18||(fast&&dx>0)) n=page-1;
+      go(n,true);
+    }
+    pager.addEventListener('pointerup',up);
+    pager.addEventListener('pointercancel',up);
+    return { go:go, eat:function(){ var r=eat; eat=false; return r; } };
+  })();  function renderPicker(){
     var box=document.getElementById('applist'); if(!box) return; box.innerHTML='';
     var sel=selectedPkgs();
-    var cnt=document.getElementById('appCount'); if(cnt) cnt.textContent='('+sel.length+'/10)';
+    var cnt=document.getElementById('appCount'); if(cnt) cnt.textContent='('+Math.min(sel.length,maxApps())+'/'+maxApps()+')';
     ALL.forEach(function(a){
       var on=sel.indexOf(a.pkg)>=0;
       var row=document.createElement('div'); row.className='appitem'+(on?' on':'');
@@ -354,7 +436,7 @@
       row.innerHTML=ic+'<div class="nm">'+a.label+'</div><div class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></div>';
       row.onclick=function(){
         var cur=selectedPkgs(); var idx=cur.indexOf(a.pkg);
-        if(idx>=0){ cur.splice(idx,1); } else { if(cur.length>=10) return; cur.push(a.pkg); }
+        if(idx>=0){ cur.splice(idx,1); } else { if(cur.length>=maxApps()) return; cur.push(a.pkg); }
         saveSel(cur); renderGrid(); renderPicker();
       };
       box.appendChild(row);
@@ -461,12 +543,11 @@
     }
     function run(go){ if(go&&!timer){ frame(); timer=setInterval(frame,1000/12); } if(!go&&timer){ clearInterval(timer); timer=0; } }
     return {
-      place:function(g){
-        var free=g.children.length<10;
-        if(on&&free){ g.appendChild(cell); run(true); } else { if(cell.parentNode) cell.parentNode.removeChild(cell); run(false); }
+      place:function(g){                                                // g = page 1, or null = hide
+        if(on&&g){ g.appendChild(cell); run(true); } else { if(cell.parentNode) cell.parentNode.removeChild(cell); run(false); }
       },
       isOn:function(){ return on; },
-      set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); }
+      set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); pickerDirty=true; if(settingsOpen()){ renderPicker(); pickerDirty=false; } }
     };
   })();
   if(DJCAT.isOn()) renderGrid();
@@ -673,6 +754,20 @@
   /* moon button: park-and-chill view (tap anywhere to exit) */
   document.getElementById('moon').onclick=function(){ tick(); document.body.classList.add('chill'); };
   document.getElementById('chill').onclick=function(){ document.body.classList.remove('chill'); };
+  /* Home button while Hub Home is the home screen: close what's open, back to page 1 (no reload) */
+  window.hubHome=function(){
+    document.body.classList.remove('chill');
+    document.getElementById('settings').classList.remove('open');
+    if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+    PG.go(0,true);
+  };
+  /* Back button: close Settings / chill screen; returns true if it closed something */
+  window.hubBack=function(){
+    if(document.body.classList.contains('chill')){ document.body.classList.remove('chill'); return true; }
+    var s=document.getElementById('settings');
+    if(s.classList.contains('open')){ s.classList.remove('open'); return true; }
+    return false;
+  };
 
   /* OTA updates: manual only. Check -> "Update found" -> Install now. */
   (function(){
