@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hub Home radio sim</title>
+<style>
+  body{margin:0;background:#222;color:#ddd;font:13px system-ui,sans-serif;}
+  #bar{display:flex;gap:8px;align-items:center;padding:8px;}
+  button{background:#444;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer;}
+  #status{margin-left:8px;}
+  .ok{color:#6c6}.bad{color:#f66}
+  iframe{display:block;width:1024px;height:600px;border:0;background:#000;}
+  #log{height:110px;overflow:auto;padding:4px 8px;font:12px monospace;color:#aaa;}
+</style></head>
+<body>
+<div id="bar">
+  <button id="bCold">Cold boot</button>
+  <button id="bWake">Car woke up (ignition on)</button>
+  <button id="bReload">Reload page</button>
+  <span id="status"></span>
+</div>
+<iframe id="radio"></iframe>
+<div id="log"></div>
+<script>
+/* Simulated radio. The page under test runs in the iframe with radio-stub.js as its window.Android.
+   Scenarios match the real radio:
+   - Cold boot: radio powered up from nothing (fresh boot time, page starts)
+   - Car woke up: ATOTO sleeps instead of shutting down; ignition on fires "zhonghong.accon"
+     -> Car.onWake (volume, brightness, drive timer) -> the activity resumes -> hubResume()
+   - Reload page: Hub Home restarts with the same saved prefs (e.g. after an update) */
+var PAGE=/*PAGE*/;
+var SIM={
+  version:/*VERSION*/, prefs:{}, state:{}, readyAt:0, readyJs:null, errors:[], lines:[],
+  log:function(m){ var l=new Date().toTimeString().slice(0,8)+'  '+m; SIM.lines.push(l);
+    var el=document.getElementById('log'); el.textContent=SIM.lines.slice(-200).join('\n'); el.scrollTop=1e9; },
+  pageError:function(m){ SIM.errors.push(m); SIM.log('PAGE ERROR '+m); },
+  ready:function(js){ SIM.readyAt=Date.now(); SIM.readyJs=js; SIM.log('uiReady '+js); },
+  nativeWake:function(){                                   /* mirrors Car.onWake */
+    var p=SIM.prefs, pct=parseInt(p.carVolPct||'25',10);
+    SIM.state.wakeT=Date.now();
+    if(p.carVol!=='0') SIM.log('onWake: volume -> '+Math.round(39*pct/100)+' of 39');
+    SIM.log('onWake: applyBrightness (night dimming '+(p.nightOn==='0'?'off':'on')+')');
+  },
+  frame:function(){ return document.getElementById('radio').contentWindow; },
+  load:function(){ SIM.readyAt=0; SIM.readyJs=null; SIM.errors=[]; document.getElementById('radio').srcdoc=PAGE; },
+  coldBoot:function(){ SIM.state={bootT:Date.now(),wakeT:Date.now(),bright:200}; SIM.log('--- cold boot'); SIM.load(); },
+  carWake:function(){
+    SIM.log('--- car woke up');
+    var w=SIM.frame();
+    try{ if(w.hubPause) w.hubPause(); }catch(e){ SIM.pageError('hubPause: '+e.message); }
+    SIM.nativeWake();
+    try{ if(w.hubResume) w.hubResume(); }catch(e){ SIM.pageError('hubResume: '+e.message); }
+  },
+  reload:function(){ SIM.log('--- reload page'); SIM.load(); },
+  /* one-call health check of the page as it stands */
+  check:function(){
+    var w=SIM.frame(), d=w.document;
+    var r={ ready:!!SIM.readyAt, errors:SIM.errors.concat(w.ERRS||[]),
+      tiles:d.querySelectorAll('#grid .app[data-pkg]').length,
+      updates:!!(d.getElementById('updCheck')&&d.getElementById('updCheck').onclick),
+      settings:!!d.getElementById('gear').onclick };
+    r.ok=r.ready&&!r.errors.length&&r.tiles>0&&r.updates&&r.settings;
+    var s=document.getElementById('status');
+    s.className=r.ok?'ok':'bad';
+    s.textContent=(r.ok?'OK':'PROBLEM')+' · uiReady '+(r.ready?'yes':'NO')+' · tiles '+r.tiles+' · updates '+(r.updates?'yes':'NO')+' · errors '+r.errors.length+(r.errors.length?' ('+r.errors.join(' | ')+')':'');
+    return r;
+  }
+};
+document.getElementById('bCold').onclick=function(){ SIM.coldBoot(); setTimeout(SIM.check,1500); };
+document.getElementById('bWake').onclick=function(){ SIM.carWake(); setTimeout(SIM.check,500); };
+document.getElementById('bReload').onclick=function(){ SIM.reload(); setTimeout(SIM.check,1500); };
+SIM.coldBoot(); setTimeout(SIM.check,1500);
+</script>
+</body></html>

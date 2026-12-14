@@ -342,6 +342,8 @@ public class MainActivity extends Activity {
             if (nightOn) Car.applyBrightness(MainActivity.this); else Car.restoreDay(MainActivity.this);
         }
         @JavascriptInterface public String wakeTime() { return String.valueOf(Car.wakeTime(MainActivity.this)); }
+        /** Dev tab test: run exactly what the ignition-on broadcast runs. */
+        @JavascriptInterface public void simWake() { Car.onWake(MainActivity.this); }
         @JavascriptInterface public int volMax() { return Car.volumeMax(MainActivity.this); }
         /** Dev tab: {"up": ms since boot, "temp": chip degrees C or -1}. */
         @JavascriptInterface public String sysInfo() {

@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":25,"versionName":"2.14","apk":"HubHome-25.apk","sha256":"db915a18efcdb330d7a9e8fadfd057b9714a52c81f38a3e3c356582ba794085e","size":132148,"notes":"Rollback to v2.12 (removes Hoss)."}
+{"package":"com.three.launcher","versionCode":26,"versionName":"2.15","apk":"HubHome-26.apk","sha256":"b27466fd108e936492070ecdf5c9290979b39369d6acb33432d711325e1804f2","size":136244,"notes":"Safety net: features start independently, startup problems shown in Dev. Dev test buttons: Car woke up, Restart page."}

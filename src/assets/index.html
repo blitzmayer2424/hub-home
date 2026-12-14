@@ -310,7 +310,15 @@
       <div class="desc" id="perfU" style="margin-top:3px;">No update logged yet</div>
       <div class="desc" id="perfM" style="margin-top:3px;display:none;"></div>
       <div class="desc" id="perfS" style="margin-top:3px;display:none;"></div>
+      <div class="desc" id="perfE" style="margin-top:3px;"></div>
     </div>
+  </div>
+  <div class="srow">
+    <div style="flex:1;margin-right:16px;"><div class="lbl">Test</div>
+      <div class="desc">Car woke up: runs exactly what turning the car on runs (startup volume, night dimming, drive timer reset). Restart page: re-runs Hub Home's startup.</div>
+      <div class="desc" id="simMsg" style="margin-top:6px;"></div>
+    </div>
+    <button class="sbtn" id="simWake" style="margin-right:8px;">Car woke up</button><button class="sbtn" id="simCold">Restart page</button>
   </div>
   <div class="srow" id="buildRow" style="cursor:default;">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
@@ -330,6 +338,12 @@
   var PT0=Date.now();                                                 /* perf log */
   var A = window.Android || {};
   function has(fn){ try{ return A && typeof A[fn]==='function'; }catch(e){ return false; } }
+  /* safety net: every feature starts on its own, so one broken feature can't stop the grid, Settings or Updates.
+     Problems are listed in Settings > Dev. */
+  var ERRS=[];
+  function oops(where,e){ var m=where+': '+((e&&e.message)||e); if(ERRS.length<8&&ERRS.indexOf(m)<0) ERRS.push(m); try{ console.error(m); }catch(_){} }
+  function safe(where,f,fallback){ try{ return f(); }catch(e){ oops(where,e); return fallback; } }
+  window.onerror=function(msg,src,line){ oops('error','line '+line+': '+msg); };
 
   /* ---- clock ---- */
   function tick(){
@@ -345,7 +359,7 @@
     document.getElementById('cdate').textContent=document.getElementById('date').textContent;
     if(window.CAR) CAR.drive();
   }
-  tick(); setInterval(tick,10000);
+  safe('clock',tick); setInterval(function(){ safe('clock',tick); },10000);
 
   /* ---- app grid ---- */
   var COLORS={ 'com.spotify.music':'#1DB954','com.andrerinas.headunitrevived':'#2f6bd6',
@@ -414,7 +428,7 @@
     PG.go(page,false);
   }
   /* swipe between pages + long-press a tile for App info */
-  var PG=(function(){
+  var PG=safe('pages',function(){
     var pager=document.getElementById('pager'), strip=document.getElementById('strip'), dots=document.getElementById('dots');
     var x0=0,y0=0,t0=0,dx=0,drag=false,down=false,eat=false,lp=0,id=null;
     function dotsUi(){
@@ -465,7 +479,8 @@
     pager.addEventListener('pointerup',up);
     pager.addEventListener('pointercancel',up);
     return { go:go, eat:function(){ var r=eat; eat=false; return r; } };
-  })();  function renderPicker(){
+  },{ go:function(){}, eat:function(){ return false; } });
+  function renderPicker(){
     var box=document.getElementById('applist'); if(!box) return; box.innerHTML='';
     var sel=selectedPkgs();
     var cnt=document.getElementById('appCount'); if(cnt) cnt.textContent='('+Math.min(sel.length,maxApps())+'/'+maxApps()+')';
@@ -498,10 +513,10 @@
       document.getElementById('npArtist').textContent=np.artist||'';
       npPlaying=np.playing===true; }catch(e){} }
   }
-  setInterval(refreshNP,4000); refreshNP();
+  setInterval(function(){ safe('media',refreshNP); },4000); safe('media',refreshNP);
 
   /* ---- DJ cat: secret Easter egg (Dev tab > tap Build info 10x). Sits in a free home-grid spot. ---- */
-  window.DJCAT=(function(){
+  window.DJCAT=safe('DJ cat',function(){
     var on=has('getPref')&&A.getPref('djcat')==='1';
     var cv=document.createElement('canvas'); cv.id='djcat'; cv.width=32; cv.height=32;
     var cell=document.createElement('div'); cell.className='app catcell'; cell.appendChild(cv);
@@ -589,9 +604,9 @@
       isOn:function(){ return on; },
       set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); pickerDirty=true; if(settingsOpen()){ renderPicker(); pickerDirty=false; } }
     };
-  })();
-  if(DJCAT.isOn()) renderGrid();
-  (function(){                                                         // the secret: 10 quick taps on Build info
+  },{ place:function(){}, isOn:function(){ return false; }, set:function(){} });
+  safe('DJ cat',function(){ if(DJCAT.isOn()) renderGrid(); });
+  safe('DJ cat switch',function(){                                                         // the secret: 10 quick taps on Build info
     var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
     function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); }
     if(has('getPref')&&A.getPref('djcatFound')==='1') show();
@@ -600,16 +615,16 @@
       if(taps>=10){ taps=0; if(has('setPref')) A.setPref('djcatFound','1'); show(); }
     };
     tg.onclick=function(){ DJCAT.set(!DJCAT.isOn()); tg.className='tgl'+(DJCAT.isOn()?' on':''); };
-  })();
+  });
 
   /* ---- brightness (standard Android, reliable) ---- */
   function setBright(v){ if(has('setBrightness')) A.setBrightness(parseInt(v,10)); }
   function refreshBright(){ if(has('getBrightness')) document.getElementById('bright').value=A.getBrightness(); }
   window.onBright=function(v){ document.getElementById('bright').value=v; };   /* night dimming switched levels */
-  refreshBright();
+  safe('brightness',refreshBright);
 
   /* ---- Car tab. Every option defaults to ON; stored as '1'/'0' prefs the app reads natively. ---- */
-  var CAR=(function(){
+  var CAR=safe('Car tab',function(){
     function P(k,d){ var v=has('getPref')?A.getPref(k):''; return (v===''||v==null)?d:v; }
     function S(k,v){ if(has('setPref')) A.setPref(k,''+v); }
     function isOn(k){ return P(k,'1')!=='0'; }
@@ -685,10 +700,11 @@
       drive:drive, wake:readWake,
       open:function(){ document.getElementById('aaRow').style.display=aaPkg()?'':'none'; nbShow(); vmax=has('volMax')?A.volMax():0; volDesc(); }
     };
-  })();
+  },{ drive:function(){}, wake:function(){}, open:function(){} });
 
   /* ---- MCU best-effort: color + source ---- */
   var mcu={};
+  safe('MCU',function(){
   try{ if(has('mcuStatus')) mcu=JSON.parse(A.mcuStatus()); }catch(e){}
   if(mcu.acc) document.getElementById('accChip').classList.remove('hide');
   if(mcu.light) document.getElementById('colorTog').classList.remove('hide');
@@ -699,11 +715,12 @@
   LIGHTS.forEach(function(c,i){ var d=document.createElement('div'); d.className='sw'+(i===3?' sel':'');
     d.style.background=c[0]; d.onclick=function(){ document.querySelectorAll('#sw .sw').forEach(function(x){x.classList.remove('sel');});
       d.classList.add('sel'); if(has('setLightColor')) A.setLightColor(c[1]); }; sw.appendChild(d); });
+  });
   function setSrc(n,btn){ document.querySelectorAll('#srcTog button').forEach(function(x){x.classList.remove('sel');});
     btn.classList.add('sel'); if(has('setSource')) A.setSource(n); }
 
   /* ---- matrix rain (2 parallax layers, 24fps cap, accent-colored) ---- */
-  var MX=(function(){
+  var MX=safe('matrix',function(){
     var GL='ｦｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:.=*+-<>|';
     var STEP=1000/24, FONT='monospace,sans-serif', K=1, S=1; // S = fall-speed multiplier (1 = 100% ... .25 = 25%); K scales motion/fade so rain speed looks the same at any fps
     var color='#ff6a1a', running=false, raf=0, last=0, sized=false;
@@ -781,7 +798,7 @@
       _ff:function(n){ if(!sized) resize(); for(var i=0;i<n;i++){ B.step(); F.step(); } }, // test hook: fast-forward n frames
       setFps:function(on){ showFps=on; frames=0; fpsT=0; last=0; fpsEl.style.display=on?'block':'none'; fpsEl.textContent='-- fps'; }
     };
-  })();
+  },{ start:function(){}, stop:function(){}, setColor:function(){}, setRate:function(){}, setSpeed:function(){}, _ff:function(){}, setFps:function(){} });
 
   /* ---- accent ---- */
   var ACCENTS=['#ff6a1a','#4d9bff','#1DB954','#bf5af2','#ff5a5f','#ffbe36'];
@@ -791,10 +808,12 @@
     MX.setColor(c);
     curAccent=c; if(save!==false && has('setPref')) A.setPref('accent',c);
     document.querySelectorAll('#accentSw .sw').forEach(function(x){ x.classList.toggle('sel', x.getAttribute('data-c')===c); }); }
+  safe('accent',function(){
   var accentSw=document.getElementById('accentSw');
   ACCENTS.forEach(function(c){ var d=document.createElement('div'); d.className='sw'; d.setAttribute('data-c',c);
     d.style.background=c; d.onclick=function(){ setAccent(c); }; accentSw.appendChild(d); });
   setAccent(curAccent,false);
+  });
 
   /* ---- wallpaper ---- */
   function applyWp(uri){
@@ -836,6 +855,7 @@
   function showPerf(){
     if(!has('perfInfo')){ document.getElementById('perfRow').style.display='none'; return; }
     showMem(); showSys();
+    document.getElementById('perfE').textContent=ERRS.length?'Startup problems: '+ERRS.join(' · '):'Startup: no problems';
     var p; try{ p=JSON.parse(A.perfInfo()); }catch(e){ return; }
     function s(ms){ return ms<0?'?':(ms/1000).toFixed(ms<10000?2:1)+'s'; }
     var l=p.launch, u=p.update;
@@ -856,13 +876,13 @@
     if(t==='dev') showPerf();
     if(t==='car') CAR.open();
   }
-  (function(){
+  safe('settings tabs',function(){
     var b=document.querySelectorAll('#tabSeg button');
     for(var i=0;i<b.length;i++) b[i].onclick=function(){ showTab(this.getAttribute('data-t')); };
     var t='wall'; try{ t=localStorage.getItem('stab')||'wall'; }catch(e){}
     if(!document.querySelector('#settings .tab[data-tab="'+t+'"]')) t='wall';
     showTab(t);
-  })();
+  });
   document.getElementById('pickWp').onclick=function(){ if(has('pickWallpaper')) A.pickWallpaper(); };
   document.getElementById('clearWp').onclick=function(){ if(has('clearWallpaper')) A.clearWallpaper(); applyWp(null); setBg('solid'); };
 
@@ -922,7 +942,7 @@
   };
 
   /* OTA updates: manual only. Check -> "Update found" -> Install now. */
-  (function(){
+  var UPD_OK=safe('updates',function(){
     var ver=document.getElementById('updVer'), msg=document.getElementById('updMsg'),
         notes=document.getElementById('updNotes'), chk=document.getElementById('updCheck'),
         ins=document.getElementById('updInstall');
@@ -969,18 +989,39 @@
       }
       if(o.state==='error'||o.state==='none'){ lock(false); }
     };
-  })();
+  },false);
 
   /* native pauses us when Hub Home goes to the background */
-  window.hubPause=function(){ MX.stop(); };
-  window.hubResume=function(){ if(bgMode==='matrix') MX.start(); refreshBright(); CAR.wake(); tick(); };
+  window.hubPause=function(){ safe('pause',function(){ MX.stop(); }); };
+  window.hubResume=function(){
+    safe('resume matrix',function(){ if(bgMode==='matrix') MX.start(); });
+    safe('resume brightness',refreshBright); safe('resume car',function(){ CAR.wake(); }); safe('clock',tick);
+  };
+
+  /* Dev tab test buttons: "Car woke up" runs exactly what ignition-on runs; "Restart page" re-runs startup */
+  safe('dev tests',function(){
+    var w=document.getElementById('simWake'), r=document.getElementById('simCold'), m=document.getElementById('simMsg');
+    if(!has('simWake')) w.style.display='none';
+    w.onclick=function(){
+      m.textContent='Simulating ignition on...';
+      setTimeout(function(){
+        safe('car wake test',function(){ A.simWake(); });
+        window.hubPause(); window.hubResume();
+        m.textContent='Car wake done'+(ERRS.length?' · problems: '+ERRS.length+' (see Startup above)':' · no problems');
+        showPerf();
+      },50);
+    };
+    r.onclick=function(){ try{ localStorage.setItem('stab','dev'); }catch(e){} location.reload(); };
+  });
 
   /* init */
-  var PT1=Date.now(); loadApps(); var PT2=Date.now();
-  setFpsUi(fpsOn); setRate(rate,false); setFall(fall,false); setBg(bgMode,false);
+  var PT1=Date.now(); var APPS_OK=safe('app grid',function(){ loadApps(); return true; },false); var PT2=Date.now();
+  safe('fps',function(){ setFpsUi(fpsOn); }); safe('frame rate',function(){ setRate(rate,false); });
+  safe('fall rate',function(){ setFall(fall,false); }); safe('background',function(){ setBg(bgMode,false); });
   /* tell native we started fine (stops the UI-update rollback watchdog) — keep this LAST */
   var PJS={pre:PT1-PT0, apps:PT2-PT1, post:Date.now()-PT2};
-  if(has('uiReady')) A.uiReady(JSON.stringify(PJS)); else if(has('uiOk')) A.uiOk();
+  /* if the app grid or Updates failed, stay quiet: a broken UI-only update then rolls itself back */
+  if(APPS_OK&&UPD_OK!==false){ if(has('uiReady')) A.uiReady(JSON.stringify(PJS)); else if(has('uiOk')) A.uiOk(); }
 </script>
 </body>
 </html>
