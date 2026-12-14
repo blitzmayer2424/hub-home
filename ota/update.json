@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":31,"versionName":"2.20","apk":"HubHome-31.apk","sha256":"92f0945740477d9e349dcca561a07a5baf1a07dddc80416d76038fc1ba458f20","size":136244,"notes":"Install timeline + top log sources in the Dev tab."}
+{"package":"com.three.launcher","versionCode":32,"versionName":"2.21","apk":"HubHome-32.apk","sha256":"011313fd30655cae4799f7d3407ebdd1d45440ff8f74c48d359881994ad7524e","size":136244,"notes":"Install timeline shows start and end; sample line from the top log source."}

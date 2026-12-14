@@ -1,10 +1,10 @@
 {
-    "versionCode":  31,
-    "versionName":  "2.20",
-    "nativeHash":  "447235a76c4aaf49a5bd6b4fd43bb8350ffb59a3a6eb9206a8b29aa3845701bc",
-    "apk":  "HubHome-31.apk",
-    "sha256":  "92f0945740477d9e349dcca561a07a5baf1a07dddc80416d76038fc1ba458f20",
+    "versionCode":  32,
+    "versionName":  "2.21",
+    "nativeHash":  "ef354d1a88ad48165ae6a4c4dba384354ee29a8fdd277fd5aa864b83247733bf",
+    "apk":  "HubHome-32.apk",
+    "sha256":  "011313fd30655cae4799f7d3407ebdd1d45440ff8f74c48d359881994ad7524e",
     "size":  136244,
-    "notes":  "Install timeline + top log sources in the Dev tab.",
+    "notes":  "Install timeline shows start and end; sample line from the top log source.",
     "uiRev":  0
 }

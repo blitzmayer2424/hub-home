@@ -160,6 +160,7 @@ public class MainActivity extends Activity {
             long begin = -1, end = -1, took = -1, first = -1;
             int total = 0, inWin = 0;
             java.util.HashMap<String, Integer> tags = new java.util.HashMap<String, Integer>();   // who logs the most
+            java.util.HashMap<String, String> sample = new java.util.HashMap<String, String>();   // one example line per tag
             java.util.ArrayList<String> steps = new java.util.ArrayList<String>();                  // install timeline
             java.util.regex.Pattern tookP = java.util.regex.Pattern.compile("dex2oat took ([0-9.]+)(ms|s)");
             while ((line = r.readLine()) != null) {
@@ -169,11 +170,11 @@ public class MainActivity extends Activity {
                 if (t < t0 - 2000 || t > t1 + 2000) continue;               // only this update's window
                 inWin++;
                 String tag = logTag(line);
-                if (tag != null) { Integer n = tags.get(tag); tags.put(tag, n == null ? 1 : n + 1); }
-                boolean dex = line.contains("dex2oat") || line.contains("dexopt") || line.contains("DexInv")
+                if (tag != null) { Integer n = tags.get(tag); tags.put(tag, n == null ? 1 : n + 1); if (n == null) sample.put(tag, line); }
+                boolean dex = line.contains("dex2oat") || line.contains("dexopt") || line.contains("DexInv") || line.contains("PACKAGE_REPLACED")
                     || (tag != null && tag.equals("installd"));
                 boolean ours = line.contains(me);
-                if ((dex || ours) && steps.size() < 14 && line.length() > 19) {
+                if ((dex || ours) && steps.size() < 400 && line.length() > 19) {
                     String msg = line.substring(19);
                     if (msg.length() > 110) msg = msg.substring(0, 110);
                     steps.add(String.format(java.util.Locale.US, "%+.2fs %s", (t - t0) / 1000.0, msg));
@@ -203,7 +204,15 @@ public class MainActivity extends Activity {
             });
             sb.append("\nMost log lines: ");
             for (int i = 0; i < top.size() && i < 3; i++) sb.append(i > 0 ? ", " : "").append(top.get(i).getKey()).append(" ").append(top.get(i).getValue());
-            for (String st : steps) sb.append("\n").append(st);
+            if (!top.isEmpty()) {
+                String ex = sample.get(top.get(0).getKey());
+                if (ex != null && ex.length() > 19) { ex = ex.substring(19); sb.append("\nTop example: ").append(ex.length() > 120 ? ex.substring(0, 120) : ex); }
+            }
+            // the start and the end of the install, with the boring middle skipped
+            for (int i = 0; i < steps.size(); i++) {
+                if (i == 5 && steps.size() > 17) { sb.append("\n... ").append(steps.size() - 17).append(" more ..."); i = steps.size() - 12; }
+                sb.append("\n").append(steps.get(i));
+            }
             u.put("log", sb.toString());
             updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
         } catch (Exception e) {
