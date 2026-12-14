@@ -661,7 +661,7 @@
       var el=document.getElementById('drv');
       if(!isOn('drvOn')||!wake){ el.className='drv'; return; }
       var m=Math.max(0,Math.floor((Date.now()-wake)/60000));
-      el.textContent=m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min';
+      el.textContent='Cruisin\' for: '+(m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min');
       el.className='drv on';
     }
     readWake(); tgl('drvTgl','drvOn',drive); drive();
