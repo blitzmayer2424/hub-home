@@ -536,6 +536,7 @@
   }
   function refreshNP(){
     if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
+      npPushOn=np.push===true;
       var p=np.playing===true;
       if(p===npPlaying || Date.now()>npHold){ npPlaying=p; npHold=0; }
       document.getElementById('npTitle').textContent=np.title||(npPlaying?'Playing':'Not playing');
@@ -544,7 +545,11 @@
       setPlayIcon();   /* pause icon while playing */
     }catch(e){} }
   }
-  setInterval(function(){ safe('media',refreshNP); },4000); safe('media',refreshNP);
+  /* Hub's app side pings npPush() whenever the track or play state changes. The timer is only a
+     safety net: every 4 s without push (older app), every 16 s with it. */
+  var npPushOn=false, npTick=0;
+  window.npPush=function(){ safe('media',refreshNP); };
+  setInterval(function(){ if(!npPushOn || ++npTick%4===0) safe('media',refreshNP); },4000); safe('media',refreshNP);
 
   /* ---- DJ cat: secret Easter egg (Dev tab > tap Build info 10x). Sits in a free home-grid spot. ---- */
   window.DJCAT=safe('DJ cat',function(){

@@ -75,10 +75,14 @@ public class MainActivity extends Activity {
             if (web != null) web.post(new Runnable(){ public void run(){ briSaved = -1; clearWindowBrightness(); web.evaluateJavascript("window.onBright&&window.onBright(" + v + ")", null); }});
         }};
         Car.applyBrightness(this);
+        // Now playing: Android pushes track/state changes; the page is pinged to re-read the cache.
+        Media.watch(this, new Media.Listener() { public void changed() {
+            if (web != null) web.post(new Runnable(){ public void run(){ web.evaluateJavascript("window.npPush&&window.npPush()", null); }});
+        }});
     }
 
     @Override
-    protected void onDestroy() { Car.listener = null; super.onDestroy(); }
+    protected void onDestroy() { Car.listener = null; Media.unwatch(); super.onDestroy(); }
 
     /** The only apps the Dev tab may switch off. */
     private static boolean isExtra(String pkg) {
@@ -572,7 +576,7 @@ public class MainActivity extends Activity {
             int code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
             if ("next".equals(cmd)) code = KeyEvent.KEYCODE_MEDIA_NEXT;
             else if ("prev".equals(cmd)) code = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-            if (Mcu.mediaKey(code)) return;          // aimed at the app shown in the bar
+            if (Media.mediaKey(code)) return;          // aimed at the app shown in the bar
             try {
                 AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
                 am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
@@ -581,10 +585,10 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String nowPlaying() { return Mcu.nowPlaying(MainActivity.this); }
+        public String nowPlaying() { return Media.nowPlaying(MainActivity.this); }
 
         @JavascriptInterface
-        public String nowArt() { return Mcu.nowArt(); }
+        public String nowArt() { return Media.nowArt(); }
 
         @JavascriptInterface
         public String getPref(String k) { return prefs.getString(k, ""); }
@@ -631,12 +635,6 @@ public class MainActivity extends Activity {
         public void checkUpdate() { updater.check(); }
         @JavascriptInterface
         public void installUpdate() { updater.install(); }
-
-        // ---- MCU best-effort (reflection): Media/Radio/AUX source ----
-        @JavascriptInterface
-        public String mcuStatus() { return Mcu.status(); }
-        @JavascriptInterface
-        public void setSource(int n) { Mcu.setSource(n); }
     }
 
     // ---------------- app list ----------------

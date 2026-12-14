@@ -1,0 +1,96 @@
+# Headless run of the radio sim: builds build\sim.html, opens it in a hidden Chrome (its own
+# temporary profile), runs Cold boot / Car woke up / Reload + the media-bar checks through the
+# DevTools protocol, prints PASS/FAIL and closes only the Chrome it started. Nothing to install.
+# Note: desktop Chrome is much newer than the radio's WebView 95, so this checks logic, not looks.
+#   .\test\sim-check.ps1        (exit code 0 = all passed)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+& (Join-Path $PSScriptRoot 'radio-sim.ps1') | Out-Host
+$sim = (Join-Path $root 'build\sim.html') -replace '\\', '/'
+$chrome = @('C:\Program Files\Google\Chrome\Application\chrome.exe',
+            'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe') | ? { Test-Path $_ } | Select -First 1
+if (-not $chrome) { throw 'Chrome/Edge not found' }
+$port = 9333
+$prof = Join-Path $env:TEMP ('hubsim-' + [guid]::NewGuid().ToString('N'))
+$p = Start-Process $chrome -PassThru -ArgumentList @('--headless=new', "--remote-debugging-port=$port",
+      "--user-data-dir=$prof", '--no-first-run', '--window-size=1060,820', "file:///$sim")
+
+$checks = @'
+(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms)), R = {};
+  for (let i = 0; i < 50 && !window.SIM; i++) await sleep(100);
+  SIM.prefs.uiScale = '160';
+  SIM.coldBoot(); await sleep(2500); R.coldBoot = SIM.check();
+  SIM.carWake();  await sleep(800);  R.carWake  = SIM.check();
+  SIM.reload();   await sleep(2500); R.reload   = SIM.check();
+  const W = SIM.frame(), d = W.document, ok = c => !!c;
+  const icon = () => d.getElementById('npIcon').getAttribute('d').startsWith('M7') ? 'pause' : 'play';
+  let phone = true, sent = [];
+  W.A.nowPlaying = () => JSON.stringify({title:'T', artist:'A', playing:phone, art:''});
+  W.A.media = c => sent.push(c);
+  W.refreshNP();
+  const m = {};
+  m.startsPause   = icon() === 'pause';
+  d.querySelector('.rb.play').click(); m.instantFlip = icon() === 'play'; m.sentPlay = sent[0] === 'play';
+  phone = false; await sleep(2800); m.staysPaused = icon() === 'play';
+  W.A.nowPlaying = () => JSON.stringify({title:'P', artist:'Q', playing:true, art:'', push:true});
+  W.refreshNP(); m.pushMode = W.npPushOn === true;
+  W.A.nowPlaying = () => JSON.stringify({title:'X', artist:'Y', playing:true, art:'k1', push:true});
+  W.A.nowArt = () => 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+  if (W.npPush) W.npPush(); else W.refreshNP();
+  await sleep(150);
+  m.coverShown  = d.getElementById('npArt').style.display === '';
+  m.titleShown  = d.getElementById('npTitle').textContent === 'X';
+  W.A.nowPlaying = () => '{}'; W.refreshNP();
+  m.noteBack    = d.getElementById('npArt').style.display === 'none';
+  const bar = d.querySelector('.nowbar').getBoundingClientRect(), sep = d.querySelector('.sep').getBoundingClientRect();
+  m.barCentered = Math.abs((sep.left + sep.right) / 2 - (bar.left + bar.right) / 2) <= 3;
+  R.media = m;
+  return JSON.stringify(R);
+})()
+'@
+
+$fail = $false
+try {
+    $tab = $null
+    for ($i = 0; $i -lt 40 -and -not $tab; $i++) {
+        Start-Sleep -Milliseconds 250
+        try { $tab = (Invoke-RestMethod "http://127.0.0.1:$port/json") | ? { $_.type -eq 'page' } | Select -First 1 } catch {}
+    }
+    if (-not $tab) { throw 'Headless Chrome did not start' }
+    $ws = New-Object Net.WebSockets.ClientWebSocket
+    $ws.ConnectAsync([Uri]$tab.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()
+    $msg = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $checks; awaitPromise = $true; returnByValue = $true } } | ConvertTo-Json -Depth 5 -Compress
+    $b = [Text.Encoding]::UTF8.GetBytes($msg)
+    $ws.SendAsync([ArraySegment[byte]]$b, 'Text', $true, [Threading.CancellationToken]::None).Wait()
+    $sb = New-Object Text.StringBuilder; $buf = New-Object byte[] 65536
+    do {
+        $r = $ws.ReceiveAsync([ArraySegment[byte]]$buf, [Threading.CancellationToken]::None); $r.Wait()
+        [void]$sb.Append([Text.Encoding]::UTF8.GetString($buf, 0, $r.Result.Count))
+        if ($r.Result.EndOfMessage) {
+            $o = $sb.ToString() | ConvertFrom-Json
+            if ($o.id -eq 1) { break }; [void]$sb.Clear()
+        }
+    } while ($true)
+    if ($o.result.exceptionDetails) { throw ('Page error: ' + $o.result.exceptionDetails.exception.description) }
+    $res = $o.result.result.value | ConvertFrom-Json
+    foreach ($k in 'coldBoot', 'carWake', 'reload') {
+        $c = $res.$k; $pass = $c.ok -and $c.tiles -gt 0 -and $c.updates -and (@($c.errors).Count -eq 0)
+        if (-not $pass) { $fail = $true }
+        '{0,-9} {1}  tiles={2} updates={3} errors={4}' -f $k, ($(if ($pass) { 'PASS' } else { 'FAIL' })), $c.tiles, $c.updates, (@($c.errors) -join '; ')
+    }
+    foreach ($pr in $res.media.PSObject.Properties) {
+        if (-not $pr.Value) { $fail = $true }
+        'media     {0}  {1}' -f ($(if ($pr.Value) { 'PASS' } else { 'FAIL' })), $pr.Name
+    }
+} finally {
+    if ($ws) { $ws.Dispose() }
+    # only the Chrome processes this script started (they all carry our temp profile path)
+    Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" |
+        ? { $_.CommandLine -and $_.CommandLine.Contains($prof) } |
+        % { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+    Remove-Item $prof -Recurse -Force -ErrorAction SilentlyContinue
+}
+if ($fail) { 'RESULT: FAIL'; exit 1 } else { 'RESULT: ALL PASS'; exit 0 }

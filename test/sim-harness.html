@@ -16,11 +16,6 @@
   <button id="bReload">Reload page</button>
   <span id="status"></span>
 </div>
-<div id="bar2" style="display:flex;gap:8px;align-items:center;padding:0 8px 8px;">
-  <button id="bMcu"></button>
-  <button id="bSeekL">◀ seek</button><button id="bSeekR">seek ▶</button>
-  <span id="fmOut" style="font-family:monospace"></span>
-</div>
 <iframe id="radio"></iframe>
 <div id="log"></div>
 <script>
@@ -42,32 +37,6 @@ var SIM={
     SIM.state.wakeT=Date.now();
     if(p.carVol!=='0') SIM.log('onWake: volume -> '+Math.round(39*pct/100)+' of 39');
     SIM.log('onWake: applyBrightness (night dimming '+(p.nightOn==='0'?'off':'on')+')');
-  },
-  /* Fake MCU tuner, region USA2 (from the radio's own ZHRadio config): FM 8750-10800 step 10 (= 87.50-108.00 MHz,
-     0.1 steps), AM 530-1720 kHz step 10. Seek/scan take time and report busy, like the real tuner.
-     Stations are made up on purpose (this file may be public). ok=false fakes "MCU service not reachable". */
-  fm:{
-    ok:true, bandName:'FM', freq:{FM:9990,AM:1000}, busy:false, timer:0,
-    BANDS:{FM:{min:8750,max:10800,step:10}, AM:{min:530,max:1720,step:10}},
-    STATIONS:{FM:[[8790,'FAKE 87'],[9150,'TEST FM'],[9630,''],[9990,'SIM 99'],[10370,'DEMO'],[10710,'HUBRADIO']], AM:[[760,''],[1130,'TALK SIM']]},
-    station:function(){ var f=this.freq[this.bandName]; return this.STATIONS[this.bandName].filter(function(s){ return s[0]===f; })[0]; },
-    info:function(){ if(!this.ok) return {ok:false};
-      var s=this.station(); return {ok:true, band:this.bandName, freq:this.freq[this.bandName], st:!!s&&this.bandName==='FM', ps:s?s[1]:'', busy:this.busy}; },
-    set:function(f){ var b=this.BANDS[this.bandName]; f=Math.round((f-b.min)/b.step)*b.step+b.min;
-      if(f>b.max) f=b.min; if(f<b.min) f=b.max; this.freq[this.bandName]=f; SIM.fm.show(); },
-    tune:function(f){ if(!this.ok||!isFinite(f)) return false; this.stop(); this.set(f); return true; },
-    step:function(d){ if(!this.ok) return false; this.stop(); this.set(this.freq[this.bandName]+d*this.BANDS[this.bandName].step); return true; },
-    seek:function(d){ if(!this.ok) return false; this.stop(); var me=this, list=this.STATIONS[this.bandName].map(function(s){return s[0];}), f=this.freq[this.bandName];
-      var next=d>0? list.filter(function(x){return x>f;})[0] : list.filter(function(x){return x<f;}).pop();
-      if(next===undefined) next=d>0? list[0] : list[list.length-1];
-      this.busy=true; this.show(); this.timer=setTimeout(function(){ me.busy=false; me.set(next); SIM.log('fm: seek stopped on '+next); },700); return true; },
-    scan:function(){ if(!this.ok) return false; this.stop(); var me=this; this.busy=true; this.show();
-      this.timer=setTimeout(function(){ me.busy=false; me.set(me.STATIONS[me.bandName][0][0]); SIM.log('fm: scan done'); },2000); return true; },
-    band:function(b){ if(!this.ok||!this.BANDS[b]) return false; this.stop(); this.bandName=b; this.show(); return true; },
-    stop:function(){ clearTimeout(this.timer); this.busy=false; },
-    show:function(){ var i=this.info(), el=document.getElementById('fmOut');
-      document.getElementById('bMcu').textContent='MCU: '+(this.ok?'reachable':'NOT reachable');
-      el.textContent=!i.ok?'tuner: no MCU':(i.band+' '+(i.band==='FM'?(i.freq/100).toFixed(1):i.freq)+(i.st?' ST':'')+(i.ps?' "'+i.ps+'"':'')+(i.busy?' (seeking…)':'')); }
   },
   frame:function(){ return document.getElementById('radio').contentWindow; },
   load:function(){ SIM.readyAt=0; SIM.readyJs=null; SIM.errors=[]; document.getElementById('radio').srcdoc=PAGE; },
@@ -97,10 +66,6 @@ var SIM={
 document.getElementById('bCold').onclick=function(){ SIM.coldBoot(); setTimeout(SIM.check,1500); };
 document.getElementById('bWake').onclick=function(){ SIM.carWake(); setTimeout(SIM.check,500); };
 document.getElementById('bReload').onclick=function(){ SIM.reload(); setTimeout(SIM.check,1500); };
-document.getElementById('bMcu').onclick=function(){ SIM.fm.stop(); SIM.fm.ok=!SIM.fm.ok; SIM.log('MCU now '+(SIM.fm.ok?'reachable':'NOT reachable')); SIM.fm.show(); };
-document.getElementById('bSeekL').onclick=function(){ SIM.fm.seek(-1); };
-document.getElementById('bSeekR').onclick=function(){ SIM.fm.seek(1); };
-SIM.fm.show();
 SIM.coldBoot(); setTimeout(SIM.check,1500);
 </script>
 </body></html>
