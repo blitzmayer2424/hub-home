@@ -1,10 +1,10 @@
 {
-    "versionCode":  37,
-    "versionName":  "2.26",
-    "nativeHash":  "c2c304fbdb244dc96a9fcd6c8e9b6576c171e68783c8e4200512b89729e09f4c",
-    "apk":  "HubHome-37.apk",
-    "sha256":  "c22be33081fd4c3194bd265fed39c629f68f6942a70509fd1d5659c2d3e626e7",
+    "versionCode":  38,
+    "versionName":  "2.27",
+    "nativeHash":  "6d752bd233faa5f549ba6c32922d967a8f2821f5a55cf757cc66ea8774386cdd",
+    "apk":  "HubHome-38.apk",
+    "sha256":  "13a67885cdb55ffbe3a6b6017a4ac95aa80bb9dfe31afdec4eecce7893112bb4",
     "size":  140340,
-    "notes":  "Album cover in the bottom bar when the music app provides one; the note icon otherwise.",
+    "notes":  "Snappier media buttons: they go straight to the app shown in the bar (the radio\u0027s own apps were grabbing them), and play/pause flips instantly.",
     "uiRev":  0
 }

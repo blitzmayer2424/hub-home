@@ -78,26 +78,33 @@ public class Mcu {
                 android.media.session.PlaybackState s = mc.getPlaybackState();
                 if (s == null || s.getState() != android.media.session.PlaybackState.STATE_PLAYING) continue;
                 MediaMetadata m = mc.getMetadata();
-                if (m == null) continue;
+                if (!hasTitle(m)) continue;
                 pick = mc; md = m; ps = s; break;
             }
-            if (pick == null) for (MediaController mc : list) {                // else the first one with a track
+            // else the first one with a real title (the ATOTO apps keep empty sessions open)
+            if (pick == null) for (MediaController mc : list) {
                 MediaMetadata m = mc.getMetadata();
-                if (m == null) continue;
+                if (!hasTitle(m)) continue;
                 pick = mc; md = m; ps = mc.getPlaybackState(); break;
             }
             if (pick != null) {
+                lastPick = pick;
+                int st = ps == null ? 0 : ps.getState();
+                // A real PLAYING/PAUSED report is trusted (instant); only a session stuck on STOPPED
+                // (HUR without its "AA now playing" setting) falls back to "is sound coming out".
+                boolean playing = st == android.media.session.PlaybackState.STATE_PLAYING
+                    || (st != android.media.session.PlaybackState.STATE_PAUSED && soundOut);
                 org.json.JSONObject o = new org.json.JSONObject();
                 String title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
                 String artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
                 o.put("title", title == null ? "" : title);
                 o.put("artist", artist == null ? "" : artist);
-                o.put("playing", soundOut || (ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING));
+                o.put("playing", playing);
                 o.put("art", artId(md));
                 return o.toString();
             }
         } catch (Throwable t) { /* no permission or no session */ }
-        artData = null; artKey = null;
+        artData = null; artKey = null; lastPick = null;
         return soundOut ? "{\"title\":\"\",\"artist\":\"\",\"playing\":true}" : "{}";
     }
 
@@ -126,6 +133,28 @@ public class Mcu {
             }
             return artKey;
         } catch (Throwable t) { artKey = null; artData = null; return ""; }
+    }
+
+    private static volatile MediaController lastPick = null;
+
+    private static boolean hasTitle(MediaMetadata m) {
+        if (m == null) return false;
+        String t = m.getString(MediaMetadata.METADATA_KEY_TITLE);
+        return t != null && t.trim().length() > 0;
+    }
+
+    /** Sends a media key straight to the app shown in the bar. Every ATOTO app (AUX, camera, FM,
+     *  media, BT) also claims media buttons, and Android hands a generic key to the most recent of
+     *  them while music is paused, which made play slow or ignored. Returns false if there is no
+     *  shown app, so the caller can fall back to the generic key. */
+    public static boolean mediaKey(int code) {
+        MediaController mc = lastPick;
+        if (mc == null) return false;
+        try {
+            boolean a = mc.dispatchMediaButtonEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+            boolean b = mc.dispatchMediaButtonEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+            return a || b;
+        } catch (Throwable t) { lastPick = null; return false; }
     }
 
     /** The current cover as a small JPEG data: URL, or "" when there is none. */

@@ -517,7 +517,14 @@
   window.onAppsChanged=function(){ loadApps(); };
 
   /* ---- media (MediaSession via bridge; demo otherwise) ---- */
-  function media(cmd){ if(has('media')) A.media(cmd); setTimeout(function(){ safe('media',refreshNP); },900); }
+  var npHold=0;   /* after a tap, keep the instant icon until the phone has had time to answer */
+  function media(cmd){
+    if(cmd==='play'){ npPlaying=!npPlaying; npHold=Date.now()+2500; setPlayIcon(); }
+    if(has('media')) A.media(cmd);
+    setTimeout(function(){ safe('media',refreshNP); },600);
+    setTimeout(function(){ safe('media',refreshNP); },2600);
+  }
+  function setPlayIcon(){ document.getElementById('npIcon').setAttribute('d', npPlaying?'M7 5h4v14H7zm6 0h4v14h-4z':'M8 5v14l11-7z'); }
   var npPlaying=false, npArtId='';
   function setArt(id){            /* only pulls the picture when the cover changes */
     if(id===npArtId) return; npArtId=id;
@@ -529,11 +536,12 @@
   }
   function refreshNP(){
     if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
-      npPlaying=np.playing===true;
+      var p=np.playing===true;
+      if(p===npPlaying || Date.now()>npHold){ npPlaying=p; npHold=0; }
       document.getElementById('npTitle').textContent=np.title||(npPlaying?'Playing':'Not playing');
       document.getElementById('npArtist').textContent=np.artist||'';
       setArt(np.art||'');
-      document.getElementById('npIcon').setAttribute('d', npPlaying?'M7 5h4v14H7zm6 0h4v14h-4z':'M8 5v14l11-7z');   /* pause while playing */
+      setPlayIcon();   /* pause icon while playing */
     }catch(e){} }
   }
   setInterval(function(){ safe('media',refreshNP); },4000); safe('media',refreshNP);

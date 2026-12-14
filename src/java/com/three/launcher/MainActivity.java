@@ -572,6 +572,7 @@ public class MainActivity extends Activity {
             int code = KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
             if ("next".equals(cmd)) code = KeyEvent.KEYCODE_MEDIA_NEXT;
             else if ("prev".equals(cmd)) code = KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+            if (Mcu.mediaKey(code)) return;          // aimed at the app shown in the bar
             try {
                 AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
                 am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
