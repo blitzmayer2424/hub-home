@@ -52,7 +52,7 @@ Copyright © 2026 blitzmayer2424. Licensed under **[CC BY-NC-ND 4.0](https://cre
 In plain words:
 - ✅ **Free** to download and use.
 - ✅ You may **tinker with your own copy** for personal use.
-- ✅ You may share the **original, unmodified** app, as long as you credit it and don't charge for it.
+- ✅ You may send the **original, unmodified** app to friends, as long as it stays credited (the "Made by blitzmayer2424" line in Settings) and you don't charge for it.
 - ❌ **No commercial use.** Don't sell it, bundle it into paid products, or make money from it.
 - ❌ **No modified or derived versions** may be shared or published, and nothing may be built on it and released.
 - ❌ **Don't claim it as yours.** Credit "Hub Home by blitzmayer2424".
