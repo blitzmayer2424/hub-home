@@ -1,10 +1,10 @@
 {
-    "versionCode":  24,
-    "versionName":  "2.13",
-    "nativeHash":  "7df9f5f02e3824addb05a94f4567a41d9958e0978fcb2f9436042a59d351d667",
-    "apk":  "HubHome-24.apk",
-    "sha256":  "ec5b4c00a73e48ac0823e31de96f280b641bdb0fece3bce3e9b50769efe2162e",
-    "size":  136244,
-    "notes":  "Secret: Hoss.",
+    "versionCode":  25,
+    "versionName":  "2.14",
+    "nativeHash":  "6d01e20babbd7d412ce789bf5b9269c89b2577e4dcf813528fe83e2c862f534f",
+    "apk":  "HubHome-25.apk",
+    "sha256":  "db915a18efcdb330d7a9e8fadfd057b9714a52c81f38a3e3c356582ba794085e",
+    "size":  132148,
+    "notes":  "Rollback to v2.12 (removes Hoss).",
     "uiRev":  0
 }

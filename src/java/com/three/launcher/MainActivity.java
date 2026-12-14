@@ -190,7 +190,6 @@ public class MainActivity extends Activity {
             web.resumeTimers();
             web.onResume();
             web.loadUrl("javascript:window.hubResume&&window.hubResume()");
-            checkHoss();
         }
     }
 
@@ -199,7 +198,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (web != null) web.postDelayed(new Runnable(){ public void run(){ checkHoss(); }}, 300);
         if (web != null && i != null && i.hasCategory(Intent.CATEGORY_HOME)) {
             web.evaluateJavascript("window.hubHome&&window.hubHome()", null);
         }
@@ -215,13 +213,6 @@ public class MainActivity extends Activity {
                 if (!isDefaultHome()) MainActivity.super.onBackPressed();      // normal app: back = leave
             }
         });
-    }
-
-    /** Ignition-on with Hoss enabled while the page is already loaded: play it now (cold starts ask via takeHoss). */
-    private void checkHoss() {
-        if (web == null || !uiOk || !"1".equals(prefs.getString("hossPending", ""))) return;
-        prefs.edit().remove("hossPending").apply();
-        web.evaluateJavascript("window.hoss&&window.hoss()", null);
     }
 
     private boolean isDefaultHome() {
@@ -343,12 +334,6 @@ public class MainActivity extends Activity {
             String fresh = buildAllApps();
             writeAtomic(f, fresh);
             return fresh;
-        }
-        /** Page start: true once if the car just woke with Hoss enabled. */
-        @JavascriptInterface public boolean takeHoss() {
-            if (!"1".equals(prefs.getString("hossPending", ""))) return false;
-            prefs.edit().remove("hossPending").apply();
-            return true;
         }
         // ---- Car tab ----
         @JavascriptInterface public int getBrightness() { return Car.systemBrightness(MainActivity.this); }

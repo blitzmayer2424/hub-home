@@ -132,33 +132,6 @@
   .drv.on{display:inline;}
   .time{user-select:none;-webkit-user-select:none;transition:opacity .2s;}
   .time.holding{opacity:.45;transition:opacity 3s linear;}
-  /* "Welcome back, Big Hoss" (secret): solid black, gold serif with a darker gold edge, ~6.5 s, tap skips */
-  #hoss{position:fixed;inset:0;z-index:60;background:#000;display:none;flex-direction:column;justify-content:center;
-    padding-left:9vw;cursor:pointer;transition:opacity .45s ease;}
-  #hoss.show{display:flex;}
-  #hoss.out{opacity:0;}
-  #hoss .hl{font-family:'Noto Serif','Droid Serif',Georgia,serif;font-weight:700;line-height:1.02;white-space:nowrap;
-    -webkit-text-stroke:2px #7a5a12;color:#e2b33c;
-    background:linear-gradient(105deg,#e2b33c 0%,#e2b33c 42%,#fff3c4 50%,#e2b33c 58%,#e2b33c 100%);background-size:300% 100%;
-    background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-    opacity:0;filter:blur(10px);transform:scale(1.035);letter-spacing:.02em;}
-  #hoss .h1{font-size:min(84px,8.4vw);}
-  #hoss .h2{font-size:min(172px,16.6vw);margin-left:7vw;position:relative;}
-  #hoss.go .hl{animation:hIn 1.5s cubic-bezier(.22,.7,.2,1) forwards;}
-  #hoss.go .h2{animation-delay:.35s;}
-  #hoss.gleam .hl{animation:none;opacity:1;filter:none;transform:none;letter-spacing:0;
-    transition:background-position 1s ease-in-out;background-position:-50% 0;}
-  @keyframes hIn{to{opacity:1;filter:blur(0);transform:scale(1);letter-spacing:0;}}
-  #hoss .tw{position:absolute;right:-.12em;top:.08em;width:.22em;height:.22em;opacity:0;pointer-events:none;
-    background:radial-gradient(circle,#fff 0 12%,transparent 13%),
-      linear-gradient(#fff,#fff) center/100% 7% no-repeat,linear-gradient(#fff,#fff) center/7% 100% no-repeat;
-    transform:scale(0) rotate(0);}
-  #hoss.gleam .tw{animation:tw 1s ease-out .45s;}
-  @keyframes tw{40%{opacity:1;transform:scale(1) rotate(45deg);}100%{opacity:0;transform:scale(.2) rotate(90deg);}}
-  /* exit: letters drift off to the right, last letters first */
-  #hoss .hl span{display:inline-block;color:#e2b33c;-webkit-text-fill-color:#e2b33c;white-space:pre;}
-  #hoss .hl span.gone{transition:transform .9s cubic-bezier(.5,0,.9,.6),opacity .9s ease-in,filter .9s ease-in;
-    transform:translateX(160px);opacity:0;filter:blur(4px);}
   .tab{display:none;}
   .tab.on{display:block;}
   /* matrix rain: two canvases, back layer at half res (soft depth), mirrored glyphs via CSS */
@@ -229,7 +202,7 @@
   </div>
 </div>
 
-<div id="hoss"><div class="hl h1">Welcome back,</div><div class="hl h2">Big Hoss<i class="tw"></i></div></div><div class="ct" id="ctime">--:--<span id="campm"></span></div><div class="cd" id="cdate"></div></div>
+<div id="chill"><div class="ct" id="ctime">--:--<span id="campm"></span></div><div class="cd" id="cdate"></div></div>
 
 <div id="settings">
   <div class="close" id="sclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
@@ -345,10 +318,6 @@
   <div class="srow" id="catRow" style="display:none;">
     <div><div class="lbl">DJ cat</div></div>
     <div class="tgl" id="catTgl"></div>
-  </div>
-  <div class="srow" id="hossRow" style="display:none;">
-    <div><div class="lbl">Hoss</div></div>
-    <div class="tgl" id="hossTgl"></div>
   </div>
   </div>
   <div style="padding:22px 0 30px;text-align:center;font-size:13px;color:var(--sub);border-top:1px solid var(--line);">
@@ -622,46 +591,9 @@
     };
   })();
   if(DJCAT.isOn()) renderGrid();
-  /* ---- "Welcome back, Big Hoss": plays on ignition-on when the secret Hoss switch is on ---- */
-  var HOSS=(function(){
-    var el=document.getElementById('hoss'), row=document.getElementById('hossRow'), tg=document.getElementById('hossTgl');
-    var timers=[], running=false;
-    function isOn(){ return has('getPref')&&A.getPref('hoss')==='1'; }
-    function later(f,ms){ timers.push(setTimeout(f,ms)); }
-    function finish(){
-      timers.forEach(clearTimeout); timers=[];
-      el.classList.add('out');
-      setTimeout(function(){ el.className=''; running=false; reset(); },460);
-    }
-    function reset(){ var l=el.querySelectorAll('.hl'); l[0].innerHTML='Welcome back,'; l[1].innerHTML='Big Hoss<i class="tw"></i>'; }
-    function split(line){                                   /* wrap letters so they can leave one at a time */
-      var tw=line.querySelector('.tw'), txt=line.textContent, out='';
-      for(var i=0;i<txt.length;i++) out+='<span>'+(txt[i]===' '?' ':txt[i])+'</span>';
-      line.innerHTML=out; if(tw) line.appendChild(tw);
-    }
-    function play(){
-      if(running) return; running=true; reset();
-      el.className='show';
-      void el.offsetWidth;
-      later(function(){ el.classList.add('go'); },250);                       // 0.25 s: fade in (1.5 s, line 2 a beat later)
-      later(function(){ el.classList.add('gleam'); },3600);                   // ~2/3 through the still part: gleam + twinkle
-      later(function(){                                                       // 4.9 s: letters drift right, last ones first
-        var lines=el.querySelectorAll('.hl'); split(lines[0]); split(lines[1]);
-        var sp=el.querySelectorAll('.hl span'), n=sp.length;
-        for(var i=0;i<n;i++) (function(s,k){ later(function(){ s.classList.add('gone'); },k*45); })(sp[i],n-1-i);
-        later(finish,n*45+950);
-      },4700);
-    }
-    el.onclick=function(){ if(running) finish(); };                         // tap skips
-    tg.onclick=function(){ var v=!isOn(); if(has('setPref')) A.setPref('hoss',v?'1':'0'); tg.className='tgl'+(v?' on':''); };
-    window.hoss=play;
-    return { play:play, showRow:function(){ row.style.display=''; tg.className='tgl'+(isOn()?' on':''); } };
-  })();
-  if(has('takeHoss')&&A.takeHoss()) HOSS.play();                            // woke up with the car (cold start)
-
   (function(){                                                         // the secret: 10 quick taps on Build info
     var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
-    function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); HOSS.showRow(); }
+    function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); }
     if(has('getPref')&&A.getPref('djcatFound')==='1') show();
     document.getElementById('buildRow').onclick=function(){
       taps++; clearTimeout(tt); tt=setTimeout(function(){ taps=0; },1500);
