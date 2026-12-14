@@ -1,0 +1,18 @@
+Hub Home
+Copyright (c) 2026 blitzmayer2424
+
+This work (the Hub Home source code, artwork and app builds in this repository) is
+licensed under the Creative Commons Attribution-NonCommercial-NoDerivatives 4.0
+International License (CC BY-NC-ND 4.0).
+
+Full legal text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+Summary:         https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+Under this license you may copy and share the unmodified work for non-commercial
+purposes, with credit to "Hub Home by blitzmayer2424" and a link to this license.
+You may not use the work for commercial purposes, and you may not share or publish
+modified versions or works based on it.
+
+Third-party components keep their own licenses:
+- Inter font files (src/assets/inter-*.woff2), Copyright (c) Rasmus Andersson,
+  licensed under the SIL Open Font License 1.1: https://openfontlicense.org/
