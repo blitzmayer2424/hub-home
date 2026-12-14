@@ -234,8 +234,8 @@
     <button class="sbtn ghost" id="fpsBtn">Off</button>
   </div>
   <div class="srow">
-    <div><div class="lbl">Update source</div><div class="desc">GitHub for normal use. Laptop = local test server (developer only)</div></div>
-    <div class="seg" id="srcSeg"><button data-s="gh">GitHub</button><button data-s="lap">Laptop</button></div>
+    <div><div class="lbl">Update source</div><div class="desc">GitHub for normal use. Local = test server on your own network (developers only)</div></div>
+    <div class="seg" id="srcSeg"><button data-s="gh">GitHub</button><button data-s="lap">Local</button></div>
   </div>
   <div class="srow">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
@@ -524,7 +524,7 @@
     var srcB=document.querySelectorAll('#srcSeg button'), info=document.getElementById('devInfo');
     function showVer(){
       var v=has('appVersion')?A.appVersion():'';
-      if(v) ver.textContent='Installed: v'+v;
+      if(v) ver.textContent='Installed: v'+v.replace('TEST SOURCE: laptop','TEST SOURCE: local');
       var lap=v.indexOf('TEST SOURCE')>=0;
       for(var i=0;i<srcB.length;i++) srcB[i].className=((srcB[i].getAttribute('data-s')==='lap')===lap?'sel':'');
       var wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?';
@@ -536,7 +536,7 @@
     for(var k=0;k<srcB.length;k++) srcB[k].onclick=function(){
       if(this.className==='sel' || !has('toggleTestSource')) return;
       var t=A.toggleTestSource(); showVer();
-      msg.textContent=t?'Test source ON (laptop)':'Test source OFF (GitHub)'; notes.textContent=''; ins.style.display='none';
+      msg.textContent=t?'Update source: Local test server':'Update source: GitHub'; notes.textContent=''; ins.style.display='none';
     };
     if(!has('checkUpdate')){ chk.style.display='none'; return; }
     function lock(on){ chk.disabled=on; chk.style.opacity=on?.5:1; }
