@@ -1,10 +1,10 @@
 {
-    "versionCode":  29,
-    "versionName":  "2.18",
-    "nativeHash":  "ef5e125637b05860b931bdf91d7977f30cd384c872534096adb99538a0856001",
-    "apk":  "HubHome-29.apk",
-    "sha256":  "4b186fa0ecd2cf8253c653a1b6bfef8739d1c7bfa89f613f75167640ca4eff2e",
+    "versionCode":  30,
+    "versionName":  "2.19",
+    "nativeHash":  "c14c5f54e03489494e012552d7f44574cc7b5eb125c7b51aa057ec186a705b24",
+    "apk":  "HubHome-30.apk",
+    "sha256":  "697261a577fc55d00132ba8849c657af757586a0fd02e4f709604b7bfa894e13",
     "size":  136244,
-    "notes":  "Dev tab: install time breakdown (checks+copy / compile / swap).",
+    "notes":  "Install breakdown: read the compiler\u0027s own timing line; shows what the log contained if it can\u0027t tell.",
     "uiRev":  0
 }

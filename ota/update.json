@@ -1,1 +1,1 @@
-{"package":"com.three.launcher","versionCode":29,"versionName":"2.18","apk":"HubHome-29.apk","sha256":"4b186fa0ecd2cf8253c653a1b6bfef8739d1c7bfa89f613f75167640ca4eff2e","size":136244,"notes":"Dev tab: install time breakdown (checks+copy / compile / swap)."}
+{"package":"com.three.launcher","versionCode":30,"versionName":"2.19","apk":"HubHome-30.apk","sha256":"697261a577fc55d00132ba8849c657af757586a0fd02e4f709604b7bfa894e13","size":136244,"notes":"Install breakdown: read the compiler\u0027s own timing line; shows what the log contained if it can\u0027t tell."}

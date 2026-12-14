@@ -154,25 +154,51 @@ public class MainActivity extends Activity {
     private void installBreakdown(long t0, long t1, String base) {
         try {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            java.lang.Process lp = Runtime.getRuntime().exec(new String[]{ "logcat", "-d", "-v", "time", "-s", "installd:*", "dex2oat:*" });
+            java.lang.Process lp = Runtime.getRuntime().exec(new String[]{ "logcat", "-d", "-v", "time" });
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(lp.getInputStream()));
             String me = getPackageName(), line;
-            long begin = -1, end = -1;
+            long begin = -1, end = -1, took = -1;
+            int total = 0, inWin = 0, others = 0;
+            java.util.ArrayList<String> seen = new java.util.ArrayList<String>();   // evidence for the Dev tab
+            java.util.regex.Pattern tookP = java.util.regex.Pattern.compile("dex2oat took ([0-9.]+)(ms|s)");
             while ((line = r.readLine()) != null) {
+                total++;
+                if (line.indexOf("(" + android.os.Process.myPid() + ")") < 0) others++;   // proves we can see other apps' logs
                 long t = logTime(line);
                 if (t < t0 - 2000 || t > t1 + 2000) continue;               // only this update's window
-                if (begin < 0 && line.contains("BEGIN") && line.contains(me)) begin = t;
-                else if (begin >= 0 && end < 0 && (line.contains("END") && line.contains(me) || line.contains("dex2oat took"))) end = t;
+                inWin++;
+                boolean dex = line.contains("dex2oat");
+                if ((dex || line.contains(me)) && seen.size() < 6) seen.add(line.length() > 150 ? line.substring(0, 150) : line);
+                if (begin < 0 && dex && line.contains(me)) begin = t;     // compiler started on our app (if logged)
+                java.util.regex.Matcher m = tookP.matcher(line);
+                if (end < 0 && m.find()) {                                  // compiler finished: "dex2oat took 3.2s"
+                    end = t;
+                    double d = Double.parseDouble(m.group(1));
+                    took = Math.round("ms".equals(m.group(2)) ? d : d * 1000);
+                }
             }
             r.close(); lp.destroy();
             org.json.JSONObject u = new org.json.JSONObject(base);
-            if (begin > 0 && end >= begin) {
-                u.put("pre", begin - t0); u.put("dex", end - begin); u.put("post", t1 - end);
-            } else u.put("pre", -2);                                         // log didn't show it
+            if (end > 0 && took >= 0) {
+                long b = begin > 0 && begin <= end ? begin : end - took;
+                u.put("pre", Math.max(0, b - t0)); u.put("dex", end - b); u.put("post", Math.max(0, t1 - end));
+            } else {
+                u.put("pre", -2);
+                StringBuilder sb = new StringBuilder();
+                sb.append(total).append(" log lines, ").append(others > 0 ? "can read system log" : "can't read system log")
+                  .append(", ").append(inWin).append(" during the install");
+                for (String sl : seen) sb.append("\n").append(sl);
+                u.put("log", sb.toString());
+            }
             updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            try {
+                org.json.JSONObject u = new org.json.JSONObject(base);
+                u.put("pre", -2); u.put("log", "log read failed: " + e);
+                updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
+            } catch (Exception ignored) {}
+        }
     }
-
     /** "12-14 05:40:01.123 ..." (logcat -v time, local time, no year) -> epoch ms, or -1. */
     private static long logTime(String line) {
         try {
