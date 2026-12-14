@@ -10,6 +10,7 @@ public class CarReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         String a = i == null ? null : i.getAction();
         if (a == null) return;
+        if ("zhonghong.accon".equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) Kbd.restore(c);   // keep Hub Keyboard selected
         if (Car.ACTION_BRIGHT.equals(a)) Car.applyBrightness(c);
         else if ("zhonghong.accon".equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) Car.onWake(c);
     }

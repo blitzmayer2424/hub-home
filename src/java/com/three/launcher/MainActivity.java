@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
         tCreate = System.currentTimeMillis();
         super.onCreate(b);
         prefs = getSharedPreferences("cfg", MODE_PRIVATE);
+        Kbd.restore(this);                    // Hub restarting (e.g. after a force-stop) can mean the keyboard got switched away
         web = new WebView(this);
         tWeb = System.currentTimeMillis();
         web.setWebViewClient(new android.webkit.WebViewClient() {

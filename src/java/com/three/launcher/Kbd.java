@@ -25,6 +25,33 @@ public class Kbd extends InputMethodService {
     private final KeyLayout.Shift shift = new KeyLayout.Shift();
     private String enterLabel = "";
 
+    // ---- keep Hub Keyboard selected ----
+    // Android switches the default keyboard away when Hub is force-stopped (and maybe on updates).
+    // "chosen" = the user picked Hub Keyboard: set when the keyboard starts as the default; cleared
+    // only on a clean shutdown (the user switching to another keyboard). A kill (force-stop/update)
+    // skips onDestroy, so the flag survives and restore() puts Hub Keyboard back.
+    static final String ID = "com.three.launcher/.Kbd";
+    @SuppressWarnings("deprecation")
+    static SharedPreferences kp(Context c) { return c.getSharedPreferences("kbd", Context.MODE_MULTI_PROCESS); }
+
+    @Override public void onCreate() { super.onCreate(); kp(this).edit().putBoolean("chosen", true).commit(); }
+    @Override public void onDestroy() { kp(this).edit().putBoolean("chosen", false).commit(); super.onDestroy(); }
+
+    /** Re-select Hub Keyboard if the user chose it, it's still enabled, and Android switched away. Safe to call anytime. */
+    static void restore(Context c) {
+        try {
+            if (!kp(c).getBoolean("chosen", false)) return;
+            android.content.ContentResolver r = c.getContentResolver();
+            String cur = android.provider.Settings.Secure.getString(r, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+            if (ID.equals(cur)) return;
+            String en = android.provider.Settings.Secure.getString(r, android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
+            boolean enabled = false;
+            if (en != null) for (String s : en.split(":")) if (s.split(";")[0].equals(ID)) enabled = true;
+            if (!enabled) return;                       // user turned it off: respect that
+            android.provider.Settings.Secure.putString(r, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD, ID);
+        } catch (Exception ignored) {}                  // no permission etc.: just leave the keyboard as is
+    }
+
     @Override public boolean onEvaluateFullscreenMode() { return false; }   // never cover the app in landscape
 
     @Override public View onCreateInputView() { view = new KbdView(this); return view; }
