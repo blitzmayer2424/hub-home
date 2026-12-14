@@ -67,21 +67,29 @@ public class Mcu {
         }
     }
 
+    /** {"title","artist","playing"} of the active media session (a playing one is preferred), or {}. */
     public static String nowPlaying(Context ctx) {
         try {
             MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
             List<MediaController> list = msm.getActiveSessions(null);
+            MediaController pick = null;
             for (MediaController mc : list) {
-                MediaMetadata md = mc.getMetadata();
-                if (md != null) {
-                    String title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
-                    String artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
-                    if (title == null) title = "";
-                    if (artist == null) artist = "";
-                    title = title.replace("\"", "'");
-                    artist = artist.replace("\"", "'");
-                    return "{\"title\":\"" + title + "\",\"artist\":\"" + artist + "\"}";
-                }
+                if (mc.getMetadata() == null) continue;
+                android.media.session.PlaybackState ps = mc.getPlaybackState();
+                boolean playing = ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING;
+                if (pick == null || playing) pick = mc;
+                if (playing) break;
+            }
+            if (pick != null) {
+                MediaMetadata md = pick.getMetadata();
+                android.media.session.PlaybackState ps = pick.getPlaybackState();
+                org.json.JSONObject o = new org.json.JSONObject();
+                String title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
+                String artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                o.put("title", title == null ? "" : title);
+                o.put("artist", artist == null ? "" : artist);
+                o.put("playing", ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING);
+                return o.toString();
             }
         } catch (Throwable t) { /* no permission or no session */ }
         return "{}";

@@ -1,10 +1,10 @@
 {
-    "versionCode":  14,
-    "versionName":  "2.3",
-    "nativeHash":  "4c5273ee1219f73e704658641fb265cbdd690b8f4436fce8448cd03ebf8927d1",
-    "apk":  "HubHome-14.apk",
-    "sha256":  "f669d453570e172b7ed2113301dde9d3775a992f8dae162b86cbeed4b33ef5f5",
+    "versionCode":  15,
+    "versionName":  "2.4",
+    "nativeHash":  "b31b48dd9687589ef6157c13587b9907f2700155ce2e2d490ac8f9973a23d480",
+    "apk":  "HubHome-15.apk",
+    "sha256":  "0ee163df77dba5879dfa0903fad3b07d8de05d2e84cc740d840bdcc78928d4be",
     "size":  119860,
-    "notes":  "Dev tab: warning + custom Local source URL. Update checks now ask both GitHub sources fresh and take the newest; rolled-back UIs only blocked for their own app version.",
+    "notes":  "Now-playing knows when music is actually playing. Plus a little something hidden.",
     "uiRev":  0
 }

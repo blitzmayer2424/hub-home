@@ -104,6 +104,13 @@
   .tin{display:block;width:100%;margin-top:10px;background:var(--tile);border:1px solid var(--line);border-radius:12px;
     color:var(--txt);font-family:inherit;font-size:15px;padding:11px 14px;outline:none;}
   .tin:focus{border-color:var(--accent);}
+  .tgl{width:54px;height:30px;border-radius:15px;background:var(--tile);border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s;}
+  .tgl::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--sub);transition:left .15s,background .15s;}
+  .tgl.on{background:var(--accent);border-color:var(--accent);}
+  .tgl.on::after{left:27px;background:#2a1705;}
+  #djcat{width:96px;height:96px;image-rendering:pixelated;image-rendering:crisp-edges;}
+  .catcell{cursor:default;}
+  .catcell:active{transform:none;}
   .tab{display:none;}
   .tab.on{display:block;}
   /* matrix rain: two canvases, back layer at half res (soft depth), mirrored glyphs via CSS */
@@ -251,8 +258,12 @@
     </div>
     <button class="sbtn" id="srcUrlSave">Save</button>
   </div>
-  <div class="srow">
+  <div class="srow" id="buildRow" style="cursor:default;">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
+  </div>
+  <div class="srow" id="catRow" style="display:none;">
+    <div><div class="lbl">DJ cat</div></div>
+    <div class="tgl" id="catTgl"></div>
   </div>
   </div>
   <div style="padding:22px 0 30px;text-align:center;font-size:13px;color:var(--sub);border-top:1px solid var(--line);">
@@ -322,6 +333,7 @@
       el.onclick=function(){ if(has('launch')) A.launch(pkg); };
       g.appendChild(el);
     });
+    if(window.DJCAT) DJCAT.place(g);
   }
   function renderPicker(){
     var box=document.getElementById('applist'); if(!box) return; box.innerHTML='';
@@ -344,12 +356,117 @@
 
   /* ---- media (MediaSession via bridge; demo otherwise) ---- */
   function media(cmd){ if(has('media')) A.media(cmd); }
+  var npPlaying=false;
   function refreshNP(){
     if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
       document.getElementById('npTitle').textContent=np.title||'Not playing';
-      document.getElementById('npArtist').textContent=np.artist||''; }catch(e){} }
+      document.getElementById('npArtist').textContent=np.artist||'';
+      npPlaying=np.playing===true; }catch(e){} }
   }
   setInterval(refreshNP,4000); refreshNP();
+
+  /* ---- DJ cat: secret Easter egg (Dev tab > tap Build info 10x). Sits in a free home-grid spot. ---- */
+  window.DJCAT=(function(){
+    var on=has('getPref')&&A.getPref('djcat')==='1';
+    var cv=document.createElement('canvas'); cv.id='djcat'; cv.width=32; cv.height=32;
+    var cell=document.createElement('div'); cell.className='app catcell'; cell.appendChild(cv);
+    var cx=cv.getContext('2d'), timer=0, t0=Date.now();
+    // 20x16 head and 20x15 body, one char per pixel.
+    // K outline, D fur (rainbow), W white, P pink, G eye, g pupil, B headband, H cup (accent), h cup shade
+    var HEAD=[
+      '....K..........K....',
+      '...KDK........KDK...',
+      '...KPDK......KDPK...',
+      '..KDPDDKKKKKKDDPDK..',
+      '..BBBBBBBBBBBBBBBB..',
+      '.BBKDDDDDDDDDDDDKBB.',
+      '.BKDDDDDDDDDDDDDDKB.',
+      'HHKDDGGDDDDDDGGDDKHH',
+      'HHKDDGgDDDDDDgGDDKHH',
+      'HHKDDDDDWWWWDDDDDKHH',
+      'hHKDDDDWWPPWWDDDDKHh',
+      'hHKDDDWWWWWWWWDDDKHh',
+      '..KDDWWWKWWKWWWDDK..',
+      '...KDDWWWKKWWWDDK...',
+      '....KKKWWWWWWKKK....',
+      '.......KKKKKK.......'];
+    var BODY=[
+      '....KDDDDDDDDDDK....',
+      '...KDDDDWWWWDDDDK...',
+      '...KDDDWWWWWWDDDK...',
+      '..KDDDWWWWWWWWDDDK..',
+      '..KDDDWWWWWWWWDDDK..',
+      '..KDDDWWWWWWWWDDDK..',
+      '..KDDDWWWWWWWWDDDK..',
+      '..KDDDDWWWWWWDDDDK..',
+      '.KKDDDDWWWWWWDDDDK..',
+      'KDKDDDDDWWWWDDDDDK..',
+      'KDKDDDDDWWWWDDDDDK..',
+      '.KDDDDDDDDDDDDDDDDK.',
+      '.KDDDKWWWKDDDDDDDDK.',
+      '.KKKKKWWWKKKKKKKKKK.',
+      '......KKK...........'];
+    function px(x,y,c){ cx.fillStyle=c; cx.fillRect(x,y,1,1); }
+    function rect(x,y,w,h,c){ cx.fillStyle=c; cx.fillRect(x,y,w,h); }
+    function sprite(map,ox,oy,pal,sleep){
+      for(var r=0;r<map.length;r++) for(var c=0;c<map[r].length;c++){
+        var k=map[r].charAt(c); if(k==='.') continue;
+        if(sleep && (k==='G'||k==='g')) k=(r===8?'K':'D');      // eyes closed
+        px(ox+c,oy+r,pal[k]);
+      }
+    }
+    function z(x,y,a){ cx.globalAlpha=a; rect(x,y,4,1,'#dfe3ff'); px(x+2,y+1,'#dfe3ff'); px(x+1,y+2,'#dfe3ff'); rect(x,y+3,4,1,'#dfe3ff'); cx.globalAlpha=1; }
+    function frame(){
+      var t=Date.now()-t0, play=npPlaying;
+      var acc=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff6a1a';
+      var hue=(t/(play?22:60))%360;                                  // rainbow fur, calmer while asleep
+      var pal={K:'#0b0b0f',D:'hsl('+hue+',55%,30%)',W:'#f4f2ee',P:'#f29bb0',G:'#7fe07a',g:'#0b0b0f',
+               B:'#3a3a46',H:acc,h:'rgba(0,0,0,.35)'};
+      cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,32,32);
+      cx.setTransform(1,0,0,1,0,2);                                   // 2px headroom for the z's
+      sprite(BODY,0,15,pal,false);
+      // turntable: top deck with record, front face, feet
+      rect(17,16,15,1,'#0b0b0f'); rect(17,17,15,5,'#4a4a56'); rect(17,22,15,1,'#0b0b0f');
+      rect(17,23,15,5,'#2a2a33'); rect(17,28,15,1,'#0b0b0f'); rect(17,16,1,13,'#0b0b0f'); rect(31,16,1,13,'#0b0b0f');
+      px(19,29,'#0b0b0f'); px(29,29,'#0b0b0f');
+      rect(21,18,9,3,'#111116'); rect(22,17,7,1,'#111116'); rect(22,21,7,1,'#111116');
+      rect(24,19,3,1,acc);
+      var ang=play?t/180:0, gx=Math.round(25+Math.cos(ang)*3.4), gy=Math.round(19+Math.sin(ang)*1.4);
+      px(gx,gy,'#9a9aa8');
+      rect(30,17,1,2,'#c9c9d4'); px(29,19,'#c9c9d4');                 // tone arm
+      var beat=(t%500)<250;                                            // 120 bpm
+      px(19,25,play&&beat?acc:'#55555f'); px(21,25,play&&!beat?acc:'#55555f');
+      // arm reaching onto the deck, paw on the record
+      rect(15,18,4,2,pal.D); rect(15,17,4,1,pal.K); rect(15,20,4,1,pal.K);
+      rect(19,17,3,3,pal.W); rect(19,16,3,1,pal.K); rect(22,17,1,3,pal.K); rect(19,20,3,1,pal.K);
+      // head: nods to the beat when music plays, dozes otherwise
+      var bob=play?(beat?1:0):0;
+      sprite(HEAD,0,1+bob,pal,!play);
+      if(!play){                                                       // z z z drifting up and fading
+        for(var i=0;i<3;i++){ var p=((t/3000)+i/3)%1; z(21+Math.round(p*5), Math.round(8-p*10), p<.15?p/.15:1-(p-.15)/.85); }
+      }
+    }
+    function run(go){ if(go&&!timer){ frame(); timer=setInterval(frame,1000/12); } if(!go&&timer){ clearInterval(timer); timer=0; } }
+    return {
+      place:function(g){
+        var free=g.children.length<10;
+        if(on&&free){ g.appendChild(cell); run(true); } else { if(cell.parentNode) cell.parentNode.removeChild(cell); run(false); }
+      },
+      isOn:function(){ return on; },
+      set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); }
+    };
+  })();
+  if(DJCAT.isOn()) renderGrid();
+  (function(){                                                         // the secret: 10 quick taps on Build info
+    var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
+    function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); }
+    if(has('getPref')&&A.getPref('djcatFound')==='1') show();
+    document.getElementById('buildRow').onclick=function(){
+      taps++; clearTimeout(tt); tt=setTimeout(function(){ taps=0; },1500);
+      if(taps>=10){ taps=0; if(has('setPref')) A.setPref('djcatFound','1'); show(); }
+    };
+    tg.onclick=function(){ DJCAT.set(!DJCAT.isOn()); tg.className='tgl'+(DJCAT.isOn()?' on':''); };
+  })();
 
   /* ---- brightness (standard Android, reliable) ---- */
   function setBright(v){ if(has('setBrightness')) A.setBrightness(parseInt(v,10)); }
