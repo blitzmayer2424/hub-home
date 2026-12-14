@@ -50,7 +50,18 @@
     toggleTestSource:function(){ return false; },
     checkUpdate:function(){ log('checkUpdate'); setTimeout(function(){ if(window.onUpd) window.onUpd({state:'none',msg:'Up to date (simulated)'}); },300); },
     installUpdate:function(){ log('installUpdate'); },
-    mcuStatus:function(){ return '{}'; },
-    setSource:nop
+    /* Old reflection bridge: on the real radio Mcu.status() finds no framework proxies -> {"source":false}.
+       NOTE (2026-12-14): the page still SHOWS the Media/Radio/AUX buttons, because index.html has no
+       .src.hide rule, and setSource does nothing on the real radio. Known bug, not fixed yet. */
+    mcuStatus:function(){ return '{"source":false}'; },
+    setSource:nop,
+    /* Planned FM bridge (Java side not written yet). Formats are the radio's own (backup teardown 2026-12-14):
+       freq in 10 kHz units (10530 = 105.3 FM; AM in kHz), region USA2. The tuner itself lives in parent.SIM.fm. */
+    fmInfo:function(){ return JSON.stringify(H.fm.info()); },
+    fmTune:function(f){ log('fmTune '+f); return H.fm.tune(+f); },
+    fmStep:function(d){ log('fmStep '+d); return H.fm.step(d>0?1:-1); },
+    fmSeek:function(d){ log('fmSeek '+d); return H.fm.seek(d>0?1:-1); },
+    fmScan:function(){ log('fmScan'); return H.fm.scan(); },
+    fmBand:function(b){ log('fmBand '+b); return H.fm.band(b); }
   };
 })();

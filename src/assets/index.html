@@ -70,14 +70,11 @@
     border-radius:999px;padding:8px 14px;}
   .toggle svg{width:18px;height:18px;color:var(--sub);}
   .toggle.hide{display:none;}
-  .bright{flex:1;min-width:120px;}                                  /* fills the gap between the skip buttons and the source switch */
+  .bright{flex:1;min-width:120px;}                                  /* fills the rest of the bar after the skip buttons */
   .bright input{width:100%;accent-color:var(--accent);cursor:pointer;height:28px;}
   .swatches{display:flex;gap:7px;}
   .sw{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
   .sw.sel{border-color:#fff;}
-  .src{display:flex;background:var(--tile2);border:1px solid var(--line);border-radius:999px;overflow:hidden;}
-  .src button{border:none;background:transparent;color:var(--sub);font-family:inherit;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;}
-  .src button.sel{background:var(--accent);color:#2a1705;}
   .gear{width:calc(40px*var(--ui));height:calc(40px*var(--ui));border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);}
   .gear svg{width:calc(19px*var(--ui));height:calc(19px*var(--ui));}
@@ -191,9 +188,6 @@
       <div class="toggle bright">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
         <input type="range" min="10" max="255" value="180" id="bright" oninput="setBright(this.value)">
-      </div>
-      <div class="src hide" id="srcTog">
-        <button class="sel" onclick="setSrc(0,this)">Media</button><button onclick="setSrc(1,this)">Radio</button><button onclick="setSrc(2,this)">AUX</button>
       </div>
     </div>
   </div>
@@ -713,12 +707,6 @@
     };
   },{ drive:function(){}, wake:function(){}, open:function(){} });
 
-  /* ---- MCU best-effort: Media/Radio/AUX source switch (only shows if the radio supports it) ---- */
-  safe('MCU',function(){
-    var mcu={}; try{ if(has('mcuStatus')) mcu=JSON.parse(A.mcuStatus()); }catch(e){}
-    if(mcu.source) document.getElementById('srcTog').classList.remove('hide');
-  });
-
   /* ---- Wi-Fi chip: dim with a slash when not connected (Android tells us when it changes; no polling).
      Hold it 2.5 s to open Android's Wi-Fi settings, so a bump can't open it. ---- */
   safe('Wi-Fi',function(){
@@ -733,8 +721,6 @@
     });
     c.addEventListener('pointerup',cancel); c.addEventListener('pointerleave',cancel); c.addEventListener('pointercancel',cancel);
   });
-  function setSrc(n,btn){ document.querySelectorAll('#srcTog button').forEach(function(x){x.classList.remove('sel');});
-    btn.classList.add('sel'); if(has('setSource')) A.setSource(n); }
 
   /* ---- matrix rain (2 parallax layers, fps cap set in Theme: 30/24/20/18, accent-colored) ---- */
   var MX=safe('matrix',function(){

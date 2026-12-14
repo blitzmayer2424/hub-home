@@ -10,7 +10,7 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **Your apps, your order:** up to 3 pages of 10 apps. Swipe between pages, long-press a tile for App info
 - **Backgrounds:** your own picture (up to 25 MB), solid dark, or an animated Matrix rain (adjustable frame rate and fall speed)
 - **Accent colors** and an adjustable size for the top-right buttons
-- **Quick controls:** brightness slider, a Wi-Fi status button (hold it to open Wi-Fi settings) and a Media / Radio / AUX source switch (on supported ATOTO units)
+- **Quick controls:** a full-width brightness slider and a Wi-Fi status button (hold it to open Wi-Fi settings)
 - **Car tab:** startup volume every time the car turns on, night dimming on a schedule, a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
 - **Now playing** from any media app that supports Android media sessions
