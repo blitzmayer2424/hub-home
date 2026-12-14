@@ -4,7 +4,7 @@
 #   -Full   force a full APK update even if only the UI changed
 #
 # Picks the update type automatically:
-#   only src\assets\index.html changed since the last APK publish  -> UI-only update (~30 KB, no reinstall)
+#   only src\assets\index.html changed since the last APK publish  -> UI-only update (~65 KB, no reinstall)
 #   anything else changed                                          -> full APK update (bump versionCode first)
 param(
     [Parameter(Mandatory=$true)][string]$Notes,

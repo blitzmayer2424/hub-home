@@ -17,7 +17,6 @@
     {label:'Settings',pkg:'com.android.settings'},
     {label:'Spotify',pkg:'com.spotify.music'}];
   window.Android={
-    listApps:function(){ return JSON.stringify(APPS.slice(0,5)); },
     listAllApps:function(){ return JSON.stringify(APPS); },
     listAllAppsFast:function(){ return JSON.stringify(APPS); },
     getBrightness:function(){ return st.bright; },

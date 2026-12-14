@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -36,19 +35,10 @@ public class MainActivity extends Activity {
     private Updater updater;
     private static final int RC_WALLPAPER = 101;
 
-    // Preferred order; installed ones appear first, rest fill remaining slots.
-    private static final String[] PINNED = {
-        "com.andrerinas.headunitrevived",
-        "com.spotify.music",
-        "com.zhonghong.zhbt",
-        "com.mediatek.filemanager",
-        "com.claude.simplehub",
-        "android.settings"
-    };
 
     // ---- perf log (Dev tab > Performance): wall-clock ms so update steps compare across restarts ----
-    private long tCreate, tWeb, tLoad, tPage, msAll, msApps;
-    private int nAll, nIcons;
+    private long tCreate, tWeb, tLoad, tPage, msAll;
+    private int nAll;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -82,7 +72,7 @@ public class MainActivity extends Activity {
         loadUi();
         // Car tab: clock-based brightness changes while we're open update the slider (and drop our window override)
         Car.listener = new Car.Listener() { public void onBrightness(final int v) {
-            if (web != null) web.post(new Runnable(){ public void run(){ clearWindowBrightness(); web.evaluateJavascript("window.onBright&&window.onBright(" + v + ")", null); }});
+            if (web != null) web.post(new Runnable(){ public void run(){ briSaved = -1; clearWindowBrightness(); web.evaluateJavascript("window.onBright&&window.onBright(" + v + ")", null); }});
         }};
         Car.applyBrightness(this);
     }
@@ -90,9 +80,25 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() { Car.listener = null; super.onDestroy(); }
 
+    // ---- brightness slider: save the final value once the finger stops (UI thread only) ----
+    private int briPending = -1, briSaved = -1;
+    private final Runnable briSave = new Runnable() { public void run() { saveBrightness(); } };
+    private void saveBrightness() {
+        int v = briPending; briPending = -1;
+        if (v < 0 || v == briSaved) return;
+        briSaved = v;
+        Car.rememberSlider(this, v);
+        try {
+            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+            Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, v);
+        } catch (Exception e) {}
+    }
+
     private void clearWindowBrightness() {
         try {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
+            if (lp.screenBrightness == WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) return;   // nothing to clear
             lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             getWindow().setAttributes(lp);
         } catch (Exception ignored) {}
@@ -106,7 +112,7 @@ public class MainActivity extends Activity {
             l.put("web", tWeb - tCreate); l.put("shell", tLoad - tWeb);
             l.put("page", tPage > 0 ? tPage - tLoad : -1); l.put("ready", now - tCreate);
             l.put("all", msAll); l.put("nAll", nAll); l.put("fast", msFast);
-            l.put("lbl", msLabel); l.put("ico", msIcon); l.put("hit", icoHits); l.put("apps", msApps); l.put("icons", nIcons);
+            l.put("lbl", msLabel); l.put("ico", msIcon); l.put("hit", icoHits);
             if (js != null && js.length() < 2000) l.put("js", new org.json.JSONObject(js));
             SharedPreferences ota = updater.prefs();
             SharedPreferences.Editor e = ota.edit().putString("perfLaunch", l.toString());
@@ -119,7 +125,7 @@ public class MainActivity extends Activity {
                 u.put("total", now - t0);
                 e.putString("perfUpdate", u.toString()).putBoolean("otaPending", false).remove("otaT1");
             }
-            e.commit();
+            e.apply();                 // perf log only: no need to block the page on a disk write
         } catch (Exception ignored) {}
     }
 
@@ -161,13 +167,13 @@ public class MainActivity extends Activity {
     }
 
     private static String readFile(File f) throws Exception {
-        InputStream in = new java.io.FileInputStream(f);
-        try {
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] b = new byte[65536]; int n;
-            while ((n = in.read(b)) > 0) bos.write(b, 0, n);
-            return bos.toString("UTF-8");
-        } finally { in.close(); }
+        long len = f.length();
+        if (len <= 0) return "";
+        if (len > 32L * 1024 * 1024) throw new java.io.IOException("too big: " + f);
+        byte[] b = new byte[(int) len];
+        java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
+        try { in.readFully(b); } finally { in.close(); }
+        return new String(b, "UTF-8");
     }
 
     // Stop all WebView JS/animation while Hub Home is in the background
@@ -175,6 +181,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (web != null) web.removeCallbacks(briSave);
+        saveBrightness();                       // left mid-drag: still save where the slider ended
         if (web != null) {
             web.loadUrl("javascript:window.hubPause&&window.hubPause()");
             web.onPause();
@@ -245,61 +253,48 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == RC_WALLPAPER && res == RESULT_OK && data != null && data.getData() != null) {
-            try {
-                InputStream in = getContentResolver().openInputStream(data.getData());
-                FileOutputStream out = new FileOutputStream(wpPath());
-                byte[] buf = new byte[8192]; int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                in.close(); out.close();
-                final String uri = "file://" + wpPath() + "?t=" + System.currentTimeMillis();
-                web.post(new Runnable(){ public void run(){ web.loadUrl("javascript:window.onWallpaperChanged('" + uri + "')"); }});
-            } catch (Exception e) {}
+            final Uri src = data.getData();
+            new Thread(new Runnable() { public void run() {
+                String err = copyWallpaper(src);
+                final String js = err == null
+                    ? "window.onWallpaperChanged('file://" + wpPath() + "?t=" + System.currentTimeMillis() + "')"
+                    : "window.onWallpaperError&&window.onWallpaperError('" + err + "')";
+                web.post(new Runnable(){ public void run(){ web.evaluateJavascript(js, null); }});
+            }}).start();
+        }
+    }
+
+    static final long MAX_WALLPAPER = 25L * 1024 * 1024;   // bigger pictures: shrink them first
+
+    /** Copies the picked image to wallpaper.jpg. Returns null when done, or a short reason. Never breaks the current one. */
+    private String copyWallpaper(Uri src) {
+        File tmp = new File(wpPath() + ".tmp");
+        InputStream in = null; FileOutputStream out = null;
+        try {
+            in = getContentResolver().openInputStream(src);
+            if (in == null) return "Couldn't open that picture";
+            out = new FileOutputStream(tmp);
+            byte[] buf = new byte[8192]; int n; long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_WALLPAPER) return "That picture is over 25 MB. Shrink it first, then pick it again";
+                out.write(buf, 0, n);
+            }
+            out.close(); out = null;
+            File dst = new File(wpPath());
+            if (!tmp.renameTo(dst)) { dst.delete(); if (!tmp.renameTo(dst)) return "Couldn't save that picture"; }
+            return null;
+        } catch (Exception e) {
+            return "Couldn't read that picture";
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception ignored) {}
+            try { if (out != null) out.close(); } catch (Exception ignored) {}
+            if (tmp.exists()) tmp.delete();
         }
     }
 
     // ---------------- JS bridge ----------------
     class Bridge {
-
-        @JavascriptInterface
-        public String listApps() {
-            long pt = System.currentTimeMillis();
-            PackageManager pm = getPackageManager();
-            Intent main = new Intent(Intent.ACTION_MAIN, null);
-            main.addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> all = pm.queryIntentActivities(main, 0);
-            List<String> order = new ArrayList<String>();
-            List<ResolveInfo> chosen = new ArrayList<ResolveInfo>();
-            // pinned first
-            for (String p : PINNED) {
-                for (ResolveInfo ri : all) {
-                    if (ri.activityInfo.packageName.equals(p) && !order.contains(p)) {
-                        chosen.add(ri); order.add(p); break;
-                    }
-                }
-            }
-            // fill rest (skip self + already added)
-            for (ResolveInfo ri : all) {
-                String p = ri.activityInfo.packageName;
-                if (order.contains(p)) continue;
-                if (p.equals(getPackageName())) continue;
-                chosen.add(ri); order.add(p);
-                if (chosen.size() >= 10) break;
-            }
-            StringBuilder sb = new StringBuilder("[");
-            for (int i = 0; i < chosen.size() && i < 10; i++) {
-                ResolveInfo ri = chosen.get(i);
-                String label = String.valueOf(ri.loadLabel(pm)).replace("\\", " ").replace("\"", "'");
-                String pkg = ri.activityInfo.packageName;
-                String icon = "";
-                icon = iconCached(ri, pm);
-                if (i > 0) sb.append(",");
-                sb.append("{\"label\":\"").append(label).append("\",\"pkg\":\"").append(pkg)
-                  .append("\",\"icon\":\"").append(icon).append("\"}");
-            }
-            sb.append("]");
-            msApps += System.currentTimeMillis() - pt; nIcons += Math.min(chosen.size(), 10);
-            return sb.toString();
-        }
 
         @JavascriptInterface
         public String listAllApps() { return buildAllApps(); }
@@ -420,18 +415,17 @@ public class MainActivity extends Activity {
         public void setBrightness(int v) {
             if (v < 5) v = 5; if (v > 255) v = 255;
             final int val = v;
-            Car.rememberSlider(MainActivity.this, val);
-            try {
-                Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE,
-                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
-                Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, val);
-            } catch (Exception e) {}
+            // The screen follows the finger instantly (window brightness); the system setting and the
+            // saved day/night level are written once, ~200 ms after the slider stops moving.
             runOnUiThread(new Runnable(){ public void run(){
                 try {
                     WindowManager.LayoutParams lp = getWindow().getAttributes();
                     lp.screenBrightness = val / 255f;
                     getWindow().setAttributes(lp);
                 } catch (Exception e) {}
+                briPending = val;
+                web.removeCallbacks(briSave);
+                web.postDelayed(briSave, 200);
             }});
         }
 
@@ -471,7 +465,11 @@ public class MainActivity extends Activity {
         public String setTestSource(String url) { return updater.setTestUrl(url); }
         /** The page calls this once it finished starting; stops the rollback watchdog. */
         @JavascriptInterface
-        public void uiOk() { uiOk = true; updater.prefs().edit().putInt("uiBoots", 0).commit(); }
+        public void uiOk() {
+            uiOk = true;
+            SharedPreferences sp = updater.prefs();
+            if (sp.getInt("uiBoots", 0) != 0) sp.edit().putInt("uiBoots", 0).commit();   // only write when there's something to reset
+        }
         /** Like uiOk, plus the page's own timings (JSON). */
         @JavascriptInterface
         public void uiReady(String js) { uiOk(); savePerf(js); }
@@ -561,17 +559,19 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    // ---------------- icon cache ----------------    // Converting icons to PNG is the slowest part of startup on the MT8127 (~25 ms each), so each
+    // ---------------- icon cache ----------------
+    // Converting icons to PNG is the slowest part of startup on the MT8127 (~25 ms each), so each
     // icon is converted once and kept in cacheDir/icons, keyed by the app's APK file timestamp:
     // if that app updates, its key changes and the icon is regenerated. Any failure = convert fresh.
-    private String iconCached(ResolveInfo ri, PackageManager pm) { return iconCached(ri, pm, new String[1]); }
+    private static final java.util.regex.Pattern UNSAFE = java.util.regex.Pattern.compile("[^A-Za-z0-9._-]");
     private String iconCached(ResolveInfo ri, PackageManager pm, String[] hit) {
         String pkg = ri.activityInfo.packageName;
         String cls = ri.activityInfo.name;
         long stamp = 0;
         try { stamp = new File(ri.activityInfo.applicationInfo.sourceDir).lastModified(); } catch (Exception ignored) {}
         File dir = new File(getCacheDir(), "icons");
-        String key = (pkg + "_" + Integer.toHexString(cls.hashCode()) + "_" + stamp).replaceAll("[^A-Za-z0-9._-]", "_");
+        String prefix = UNSAFE.matcher(pkg + "_" + Integer.toHexString(cls.hashCode()) + "_").replaceAll("_");
+        String key = prefix + stamp;
         File f = new File(dir, key);
         if (stamp > 0 && f.length() > 0) {
             try { String s = readFile(f); if (s.length() > 0) { hit[0] = "y"; return s; } } catch (Exception ignored) {}
@@ -581,7 +581,6 @@ public class MainActivity extends Activity {
         if (stamp > 0 && b64.length() > 0) {
             try {
                 dir.mkdirs();
-                String prefix = (pkg + "_" + Integer.toHexString(cls.hashCode()) + "_").replaceAll("[^A-Za-z0-9._-]", "_");
                 File[] old = dir.listFiles();
                 if (old != null) for (File o : old) if (o.getName().startsWith(prefix)) o.delete();   // drop the stale version
                 File tmp = new File(dir, key + ".tmp");

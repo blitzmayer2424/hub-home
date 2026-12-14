@@ -49,7 +49,7 @@ import javax.net.ssl.X509TrustManager;
  *
  * Two kinds of update:
  *  - APK: full app update (Java changes). Installed silently via PackageInstaller.
- *  - UI:  just index.html (~30 KB), loaded instead of the built-in copy. Rolls back to the
+ *  - UI:  just index.html (~65 KB), loaded instead of the built-in copy. Rolls back to the
  *         built-in UI automatically if it doesn't report "loaded OK" (see MainActivity).
  */
 public final class Updater {
@@ -63,8 +63,8 @@ public final class Updater {
         "https://github.com/blitzmayer2424/hub-home/releases/latest/download/",
         "https://raw.githubusercontent.com/blitzmayer2424/hub-home/main/ota/"
     };
-    /** Default "Local" test server (Dev tab). Manual switch only, never an automatic fallback. */
-    static final String TEST_SOURCE = "";   // no built-in Local server: developers enter their own in the Dev tab
+    /** No built-in "Local" test server: developers enter their own in the Dev tab. Manual switch only. */
+    static final String TEST_SOURCE = "";
 
     private static final int MAX_MANIFEST = 64 * 1024;
     private static final int MAX_FILE = 30 * 1024 * 1024;
@@ -421,13 +421,20 @@ public final class Updater {
         } catch (Exception e) { return false; }
     }
 
-    int installedCode() {
-        try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+    // The installed version can't change while this process runs (an APK update restarts the app),
+    // so ask Android once instead of on every call.
+    private volatile android.content.pm.PackageInfo self;
+    private android.content.pm.PackageInfo self() {
+        android.content.pm.PackageInfo p = self;
+        if (p == null) {
+            try { p = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0); self = p; } catch (Exception e) { return null; }
+        }
+        return p;
     }
 
-    String installedName() {
-        try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
-    }
+    int installedCode() { android.content.pm.PackageInfo p = self(); return p == null ? 0 : p.versionCode; }
+
+    String installedName() { android.content.pm.PackageInfo p = self(); return p == null ? "?" : p.versionName; }
 
     private void fail(String msg) { send("error", msg, null); }
 

@@ -90,9 +90,6 @@
   .close{position:absolute;top:28px;right:34px;width:42px;height:42px;border-radius:50%;background:var(--tile);
     border:1px solid var(--line);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;}
   .close svg{width:22px;height:22px;}
-  .wpicks{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
-  .wpick{width:78px;height:46px;border-radius:10px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center;}
-  .wpick.sel{border-color:var(--accent);}
   .applist{display:flex;flex-direction:column;gap:2px;margin-top:12px;}
   .appitem{display:flex;align-items:center;gap:13px;padding:11px 8px;border-radius:12px;cursor:pointer;}
   .appitem:active{background:rgba(255,255,255,.06);}
@@ -130,7 +127,7 @@
   .subs.off{opacity:.35;pointer-events:none;}
   .drv{font-size:17px;font-weight:600;color:var(--sub);margin-left:16px;letter-spacing:0;display:none;}
   .drv.on{display:inline;}
-  .time{user-select:none;-webkit-user-select:none;transition:opacity .2s;}
+  .time{transition:opacity .2s;}
   .time.holding{opacity:.45;transition:opacity 3s linear;}
   .tab{display:none;}
   .tab.on{display:block;}
@@ -217,8 +214,7 @@
     <div class="seg" id="bgSeg"><button data-m="wp">Image</button><button data-m="solid">Solid</button><button data-m="matrix">Matrix</button></div>
   </div>
   <div class="srow">
-    <div><div class="lbl">Wallpaper</div><div class="desc">Pick an image from storage, or choose a preset</div>
-      <div class="wpicks" id="wpicks"></div>
+    <div><div class="lbl">Wallpaper</div><div class="desc" id="wpDesc">Pick an image from storage (up to 25 MB)</div>
     </div>
     <button class="sbtn" id="pickWp">Choose image</button>
   </div>
@@ -363,7 +359,7 @@
 
   /* ---- app grid ---- */
   var COLORS={ 'com.spotify.music':'#1DB954','com.andrerinas.headunitrevived':'#2f6bd6',
-    'com.zhonghong.zhbt':'#2f7fff','com.three.launcher':'#4d9bff' };
+    'com.zhonghong.zhbt':'#2f7fff' };
   var FALL=['#4d9bff','#1DB954','#ff8a3d','#bf5af2','#ff5a5f','#34c759','#ffbe36','#2f7fff','#8a8a90','#17c0c0'];
   function colorFor(pkg,i){ return COLORS[pkg]||FALL[i%FALL.length]; }
   function initials(label){ var p=label.trim().split(/\s+/); return (p[0][0]||'?').toUpperCase(); }
@@ -376,13 +372,15 @@
     ALL=[];
     if(has('listAllAppsFast')){ try{ ALL=JSON.parse(A.listAllAppsFast()); }catch(e){} }
     if(!ALL.length && has('listAllApps')){ try{ ALL=JSON.parse(A.listAllApps()); }catch(e){} }
-    if(!ALL.length && has('listApps')){ try{ ALL=JSON.parse(A.listApps()); }catch(e){} }
     if(!ALL.length) ALL=DEMO;
     AMAP={}; ALL.forEach(function(a){ AMAP[a.pkg]=a; });
   }
+  /* fresh install (nothing picked yet): these first if installed, then fill up to 10 */
+  var PINNED=['com.andrerinas.headunitrevived','com.spotify.music','com.zhonghong.zhbt','com.mediatek.filemanager','com.android.settings'];
   function defaultPkgs(){
-    if(has('listApps')){ try{ return JSON.parse(A.listApps()).map(function(a){return a.pkg;}); }catch(e){} }
-    return ALL.slice(0,10).map(function(a){return a.pkg;});
+    var out=PINNED.filter(function(p){ return AMAP[p]; });
+    for(var i=0;i<ALL.length&&out.length<10;i++) if(out.indexOf(ALL[i].pkg)<0) out.push(ALL[i].pkg);
+    return out;
   }
   function selectedPkgs(){
     var s=has('getPref')?A.getPref('apps'):'';
@@ -492,7 +490,9 @@
       row.onclick=function(){
         var cur=selectedPkgs(); var idx=cur.indexOf(a.pkg);
         if(idx>=0){ cur.splice(idx,1); } else { if(cur.length>=maxApps()) return; cur.push(a.pkg); }
-        saveSel(cur); renderGrid(); renderPicker();
+        saveSel(cur); renderGrid();
+        row.classList.toggle('on',idx<0);
+        var cnt=document.getElementById('appCount'); if(cnt) cnt.textContent='('+Math.min(cur.length,maxApps())+'/'+maxApps()+')';
       };
       box.appendChild(row);
     });
@@ -567,6 +567,7 @@
     }
     function z(x,y,a){ cx.globalAlpha=a; rect(x,y,4,1,'#dfe3ff'); px(x+2,y+1,'#dfe3ff'); px(x+1,y+2,'#dfe3ff'); rect(x,y+3,4,1,'#dfe3ff'); cx.globalAlpha=1; }
     function frame(){
+      if(page!==0||settingsOpen()||document.body.classList.contains('chill')) return;   // off screen: skip the drawing
       var t=Date.now()-t0, play=npPlaying;
       var acc=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff6a1a';
       var hue=(t/(play?22:60))%360;                                  // rainbow fur, calmer while asleep
@@ -605,7 +606,6 @@
       set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); pickerDirty=true; if(settingsOpen()){ renderPicker(); pickerDirty=false; } }
     };
   },{ place:function(){}, isOn:function(){ return false; }, set:function(){} });
-  safe('DJ cat',function(){ if(DJCAT.isOn()) renderGrid(); });
   safe('DJ cat switch',function(){                                                         // the secret: 10 quick taps on Build info
     var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
     function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); }
@@ -719,7 +719,7 @@
   function setSrc(n,btn){ document.querySelectorAll('#srcTog button').forEach(function(x){x.classList.remove('sel');});
     btn.classList.add('sel'); if(has('setSource')) A.setSource(n); }
 
-  /* ---- matrix rain (2 parallax layers, 24fps cap, accent-colored) ---- */
+  /* ---- matrix rain (2 parallax layers, fps cap set in Theme: 30/24/20/18, accent-colored) ---- */
   var MX=safe('matrix',function(){
     var GL='ｦｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:.=*+-<>|';
     var STEP=1000/24, FONT='monospace,sans-serif', K=1, S=1; // S = fall-speed multiplier (1 = 100% ... .25 = 25%); K scales motion/fade so rain speed looks the same at any fps
@@ -795,10 +795,9 @@
       setColor:function(c){ color=c; },
       setRate:function(f){ STEP=1000/f; K=24/f; last=0; frames=0; },
       setSpeed:function(s){ S=s; },
-      _ff:function(n){ if(!sized) resize(); for(var i=0;i<n;i++){ B.step(); F.step(); } }, // test hook: fast-forward n frames
       setFps:function(on){ showFps=on; frames=0; fpsT=0; last=0; fpsEl.style.display=on?'block':'none'; fpsEl.textContent='-- fps'; }
     };
-  },{ start:function(){}, stop:function(){}, setColor:function(){}, setRate:function(){}, setSpeed:function(){}, _ff:function(){}, setFps:function(){} });
+  },{ start:function(){}, stop:function(){}, setColor:function(){}, setRate:function(){}, setSpeed:function(){}, setFps:function(){} });
 
   /* ---- accent ---- */
   var ACCENTS=['#ff6a1a','#4d9bff','#1DB954','#bf5af2','#ff5a5f','#ffbe36'];
@@ -820,11 +819,23 @@
     if(uri){ document.getElementById('wp').style.backgroundImage="url('"+uri+"')"; document.body.classList.add('haswp'); }
     else { document.getElementById('wp').style.backgroundImage='none'; document.body.classList.remove('haswp'); }
   }
-  function loadWp(){ if(has('getWallpaper')){ var u=A.getWallpaper(); applyWp(u&&u.length?u:null); } }
 
   /* ---- settings sheet ---- */
-  document.getElementById('gear').onclick=function(){ document.getElementById('settings').classList.add('open'); };
-  document.getElementById('sclose').onclick=function(){ document.getElementById('settings').classList.add('open')&&0; document.getElementById('settings').classList.remove('open'); };
+  /* Opening Settings pauses the Matrix rain (it would only be animating behind the sheet) and runs the
+     setup of the tab that's showing. Every way of closing it goes through closeSettings(). */
+  function openSettings(){
+    document.getElementById('settings').classList.add('open');
+    safe('settings',function(){ MX.stop(); });
+    safe('settings',function(){ if(pickerDirty){ renderPicker(); pickerDirty=false; } });
+    safe('settings',function(){ setupTab(curTab); });
+  }
+  function closeSettings(){
+    document.getElementById('settings').classList.remove('open');
+    safe('settings',function(){ if(bgMode==='matrix') MX.start(); });
+  }
+  document.getElementById('gear').onclick=openSettings;
+  document.getElementById('sclose').onclick=closeSettings;
+  function devVisible(){ var d=document.querySelector('.tab[data-tab="dev"]'); return settingsOpen()&&d&&d.classList.contains('on'); }
   /* Dev tab: system memory, refreshed every 2 s while the Dev tab is showing */
   var memT=0;
   function showMem(){
@@ -833,11 +844,9 @@
     if(!m.total) return;
     el.style.display=''; el.textContent='Memory: '+(m.total-m.avail)+' MB used · '+m.avail+' MB available (of '+m.total+' MB)'+(m.low?' · LOW':'');
     clearTimeout(memT);
-    memT=setTimeout(function(){
-      var s=document.getElementById('settings'), d=document.querySelector('.tab[data-tab="dev"]');
-      if(s.classList.contains('open')&&d&&d.classList.contains('on')) showMem();
-    },2000);
-  }  /* Dev tab: uptime + chip temperature. Read when the tab opens, then every 30 s while it stays open (not constantly). */
+    memT=setTimeout(function(){ if(devVisible()) showMem(); },2000);
+  }
+  /* Dev tab: uptime + chip temperature. Read when the tab opens, then every 30 s while it stays open (not constantly). */
   var sysT=0;
   function showSys(){
     var el=document.getElementById('perfS'); if(!has('sysInfo')) return;
@@ -846,10 +855,7 @@
     var up=(d?d+' d ':'')+(d||hh?hh+' h ':'')+mm+' min';
     el.style.display=''; el.textContent='Up '+up+(s.temp>=0?' · Chip '+s.temp+' °C':'');
     clearTimeout(sysT);
-    sysT=setTimeout(function(){
-      var st=document.getElementById('settings'), dv=document.querySelector('.tab[data-tab="dev"]');
-      if(st.classList.contains('open')&&dv&&dv.classList.contains('on')) showSys();
-    },30000);
+    sysT=setTimeout(function(){ if(devVisible()) showSys(); },30000);
   }
 
   function showPerf(){
@@ -864,15 +870,20 @@
     if(u) document.getElementById('perfU').textContent='Last update: '+s(u.total)+' total = install+compile '+s(u.install)
       +' · reopen signal '+s(u.signal)+' · app start '+s(u.start);
   }
-  document.getElementById('gear').addEventListener('click',function(){ if(pickerDirty){ renderPicker(); pickerDirty=false; } setTimeout(showPerf,0); });
 
   /* settings tabs; remembers the last one you opened */
-  function showTab(t){
+  var curTab='wall';
+  /* quiet = only switch which tab shows (startup); its setup runs when Settings actually opens */
+  function showTab(t,quiet){
     var tabs=document.querySelectorAll('#settings .tab'), b=document.querySelectorAll('#tabSeg button'), i;
     for(i=0;i<tabs.length;i++) tabs[i].className='tab'+(tabs[i].getAttribute('data-tab')===t?' on':'');
     for(i=0;i<b.length;i++) b[i].className=(b[i].getAttribute('data-t')===t?'sel':'');
+    curTab=t;
     document.getElementById('settings').scrollTop=0;
     try{ localStorage.setItem('stab',t); }catch(e){}
+    if(!quiet) setupTab(t);
+  }
+  function setupTab(t){
     if(t==='dev') showPerf();
     if(t==='car') CAR.open();
   }
@@ -881,13 +892,15 @@
     for(var i=0;i<b.length;i++) b[i].onclick=function(){ showTab(this.getAttribute('data-t')); };
     var t='wall'; try{ t=localStorage.getItem('stab')||'wall'; }catch(e){}
     if(!document.querySelector('#settings .tab[data-tab="'+t+'"]')) t='wall';
-    showTab(t);
+    showTab(t,true);
   });
   document.getElementById('pickWp').onclick=function(){ if(has('pickWallpaper')) A.pickWallpaper(); };
   document.getElementById('clearWp').onclick=function(){ if(has('clearWallpaper')) A.clearWallpaper(); applyWp(null); setBg('solid'); };
 
   /* called by native after wallpaper chosen */
-  window.onWallpaperChanged=function(uri){ applyWp(uri&&uri.length?uri:null); if(uri&&uri.length) setBg('wp'); };
+  window.onWallpaperChanged=function(uri){ wpNote(''); applyWp(uri&&uri.length?uri:null); if(uri&&uri.length) setBg('wp'); };
+  window.onWallpaperError=function(msg){ wpNote(msg); };
+  function wpNote(msg){ var d=document.getElementById('wpDesc'); d.textContent=msg||'Pick an image from storage (up to 25 MB)'; d.style.color=msg?'var(--accent)':''; }
 
   /* ---- background mode: wp | solid | matrix ---- */
   function wpUri(){ if(has('getWallpaper')){ var u=A.getWallpaper(); return u&&u.length?u:null; } return null; }
@@ -897,7 +910,7 @@
     if(m==='wp' && !wpUri()){ if(has('pickWallpaper')) A.pickWallpaper(); return; } // no image yet: pick one
     bgMode=m; if(save!==false && has('setPref')) A.setPref('bg',m);
     document.querySelectorAll('#bgSeg button').forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-m')===m); });
-    if(m==='matrix'){ document.body.classList.add('matrix'); MX.start(); }
+    if(m==='matrix'){ document.body.classList.add('matrix'); if(!settingsOpen()) MX.start(); }   /* behind Settings: starts when it closes */
     else { document.body.classList.remove('matrix'); MX.stop(); }
     if(m==='wp') applyWp(wpUri()); else if(m==='solid') applyWp(null);
   }
@@ -929,7 +942,7 @@
   /* Home button while Hub Home is the home screen: close what's open, back to page 1 (no reload) */
   window.hubHome=function(){
     document.body.classList.remove('chill');
-    document.getElementById('settings').classList.remove('open');
+    closeSettings();
     if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
     PG.go(0,true);
   };
@@ -937,7 +950,7 @@
   window.hubBack=function(){
     if(document.body.classList.contains('chill')){ document.body.classList.remove('chill'); return true; }
     var s=document.getElementById('settings');
-    if(s.classList.contains('open')){ s.classList.remove('open'); return true; }
+    if(s.classList.contains('open')){ closeSettings(); return true; }
     return false;
   };
 
@@ -949,7 +962,7 @@
     var srcB=document.querySelectorAll('#srcSeg button'), info=document.getElementById('devInfo');
     function showVer(){
       var v=has('appVersion')?A.appVersion():'';
-      if(v) ver.textContent='Installed: v'+v.replace('TEST SOURCE: laptop','TEST SOURCE: local');
+      if(v) ver.textContent='Installed: v'+v;
       var lap=v.indexOf('TEST SOURCE')>=0;
       for(var i=0;i<srcB.length;i++) srcB[i].className=((srcB[i].getAttribute('data-s')==='lap')===lap?'sel':'');
       var wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?';
@@ -963,7 +976,7 @@
       var t=A.toggleTestSource(); showVer();
       msg.textContent=t?'Update source: Local test server':'Update source: GitHub'; notes.textContent=''; ins.style.display='none';
     };
-    /* Dev tab: custom Local source URL (needs app v2.3+) */
+    /* Dev tab: custom Local source URL */
     (function(){
       var row=document.getElementById('urlRow'), inp=document.getElementById('srcUrl'),
           um=document.getElementById('srcUrlMsg'), sv=document.getElementById('srcUrlSave');
@@ -994,7 +1007,7 @@
   /* native pauses us when Hub Home goes to the background */
   window.hubPause=function(){ safe('pause',function(){ MX.stop(); }); };
   window.hubResume=function(){
-    safe('resume matrix',function(){ if(bgMode==='matrix') MX.start(); });
+    safe('resume matrix',function(){ if(bgMode==='matrix'&&!settingsOpen()) MX.start(); });
     safe('resume brightness',refreshBright); safe('resume car',function(){ CAR.wake(); }); safe('clock',tick);
   };
 

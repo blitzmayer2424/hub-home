@@ -72,17 +72,22 @@ public class Mcu {
         try {
             MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
             List<MediaController> list = msm.getActiveSessions(null);
-            MediaController pick = null;
-            for (MediaController mc : list) {
-                if (mc.getMetadata() == null) continue;
-                android.media.session.PlaybackState ps = mc.getPlaybackState();
-                boolean playing = ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING;
-                if (pick == null || playing) pick = mc;
-                if (playing) break;
+            // Metadata carries the album art, so fetch it as few times as possible: check the cheap
+            // playback state first, and only read metadata for the session we'd actually show.
+            MediaController pick = null; MediaMetadata md = null; android.media.session.PlaybackState ps = null;
+            for (MediaController mc : list) {                                   // a playing session wins
+                android.media.session.PlaybackState s = mc.getPlaybackState();
+                if (s == null || s.getState() != android.media.session.PlaybackState.STATE_PLAYING) continue;
+                MediaMetadata m = mc.getMetadata();
+                if (m == null) continue;
+                pick = mc; md = m; ps = s; break;
+            }
+            if (pick == null) for (MediaController mc : list) {                // else the first one with a track
+                MediaMetadata m = mc.getMetadata();
+                if (m == null) continue;
+                pick = mc; md = m; ps = mc.getPlaybackState(); break;
             }
             if (pick != null) {
-                MediaMetadata md = pick.getMetadata();
-                android.media.session.PlaybackState ps = pick.getPlaybackState();
                 org.json.JSONObject o = new org.json.JSONObject();
                 String title = md.getString(MediaMetadata.METADATA_KEY_TITLE);
                 String artist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
