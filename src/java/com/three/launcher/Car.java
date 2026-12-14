@@ -49,6 +49,15 @@ final class Car {
             } catch (Exception ignored) {}
         }
         applyBrightness(c);
+        // secret "Welcome back, Big Hoss": bring Hub Home to the front and play it (even over Android Auto)
+        if ("1".equals(p.getString("hoss", ""))) {
+            p.edit().putString("hossPending", "1").commit();
+            try {
+                Intent i = new Intent(c, MainActivity.class).putExtra("hoss", true);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                c.startActivity(i);
+            } catch (Exception ignored) {}
+        }
     }
 
     static long wakeTime(Context c) {
