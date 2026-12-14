@@ -59,6 +59,8 @@
   .npmeta b,.npmeta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .art{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none;}
   .art svg{width:24px;height:24px;color:var(--accent);}
+  .art{overflow:hidden;}
+  .art img{width:100%;height:100%;object-fit:cover;display:block;}   /* album cover; the note shows when there is none */
   .npmeta b{font-size:15px;font-weight:600;display:block;}
   .npmeta small{font-size:13px;color:var(--sub);}
   .npbtns{display:flex;align-items:center;gap:6px;flex:none;}
@@ -179,7 +181,7 @@
   <div class="nowbar">
     <div class="half">
     <div class="np">
-      <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17.5a3 3 0 1 1-2-2.83V5l10-2v11.5a3 3 0 1 1-2-2.83V7.4l-6 1.2z"/></svg></div>
+      <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17.5a3 3 0 1 1-2-2.83V5l10-2v11.5a3 3 0 1 1-2-2.83V7.4l-6 1.2z"/></svg><img id="npArt" alt="" style="display:none"></div>
       <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist"></small></div>
     </div>
     <div class="npbtns">
@@ -516,12 +518,21 @@
 
   /* ---- media (MediaSession via bridge; demo otherwise) ---- */
   function media(cmd){ if(has('media')) A.media(cmd); setTimeout(function(){ safe('media',refreshNP); },900); }
-  var npPlaying=false;
+  var npPlaying=false, npArtId='';
+  function setArt(id){            /* only pulls the picture when the cover changes */
+    if(id===npArtId) return; npArtId=id;
+    var img=document.getElementById('npArt'), note=img.previousElementSibling;
+    var src=(id&&has('nowArt'))?A.nowArt():'';
+    if(src){ img.onerror=function(){ img.style.display='none'; note.style.display=''; };
+      img.src=src; img.style.display=''; note.style.display='none'; }
+    else { img.removeAttribute('src'); img.style.display='none'; note.style.display=''; }
+  }
   function refreshNP(){
     if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
       npPlaying=np.playing===true;
       document.getElementById('npTitle').textContent=np.title||(npPlaying?'Playing':'Not playing');
       document.getElementById('npArtist').textContent=np.artist||'';
+      setArt(np.art||'');
       document.getElementById('npIcon').setAttribute('d', npPlaying?'M7 5h4v14H7zm6 0h4v14h-4z':'M8 5v14l11-7z');   /* pause while playing */
     }catch(e){} }
   }

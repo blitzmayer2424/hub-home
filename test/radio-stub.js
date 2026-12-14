@@ -37,7 +37,8 @@
     getWallpaper:function(){ return ''; },
     clearWallpaper:nop,
     media:function(c){ log('media '+c); },
-    nowPlaying:function(){ return JSON.stringify({title:'',artist:'',playing:false}); },
+    nowPlaying:function(){ return JSON.stringify({title:'',artist:'',playing:false,art:''}); },
+    nowArt:function(){ return ''; },   // real one: small JPEG data: URL of the album cover, '' if none
     getPref:function(k){ return Object.prototype.hasOwnProperty.call(prefs,k)?prefs[k]:''; },
     setPref:function(k,v){ prefs[k]=''+v; },
     appVersion:function(){ return H.version; },

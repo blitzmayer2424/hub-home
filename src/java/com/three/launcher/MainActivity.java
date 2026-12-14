@@ -583,6 +583,9 @@ public class MainActivity extends Activity {
         public String nowPlaying() { return Mcu.nowPlaying(MainActivity.this); }
 
         @JavascriptInterface
+        public String nowArt() { return Mcu.nowArt(); }
+
+        @JavascriptInterface
         public String getPref(String k) { return prefs.getString(k, ""); }
 
         @JavascriptInterface

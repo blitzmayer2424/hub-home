@@ -1,10 +1,10 @@
 {
-    "versionCode":  36,
-    "versionName":  "2.25",
-    "nativeHash":  "669460b784d25c2414019e8dd2d3468657770860ce90bdb62061361851d036ee",
-    "apk":  "HubHome-36.apk",
-    "sha256":  "0b9093197633a1bd53ce9614ca836fe77d53c86e65c97cd870946bc780b6f6e1",
+    "versionCode":  37,
+    "versionName":  "2.26",
+    "nativeHash":  "c2c304fbdb244dc96a9fcd6c8e9b6576c171e68783c8e4200512b89729e09f4c",
+    "apk":  "HubHome-37.apk",
+    "sha256":  "c22be33081fd4c3194bd265fed39c629f68f6942a70509fd1d5659c2d3e626e7",
     "size":  140340,
-    "notes":  "Play button and DJ cat now follow real playback: Headunit Revived always says \u0027stopped\u0027, so Hub also checks whether music is actually playing.",
+    "notes":  "Album cover in the bottom bar when the music app provides one; the note icon otherwise.",
     "uiRev":  0
 }

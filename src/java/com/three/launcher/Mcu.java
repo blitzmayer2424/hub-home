@@ -93,9 +93,41 @@ public class Mcu {
                 o.put("title", title == null ? "" : title);
                 o.put("artist", artist == null ? "" : artist);
                 o.put("playing", soundOut || (ps != null && ps.getState() == android.media.session.PlaybackState.STATE_PLAYING));
+                o.put("art", artId(md));
                 return o.toString();
             }
         } catch (Throwable t) { /* no permission or no session */ }
+        artData = null; artKey = null;
         return soundOut ? "{\"title\":\"\",\"artist\":\"\",\"playing\":true}" : "{}";
     }
+
+    // ---- Album art: the page polls nowPlaying() every few seconds, so the cover is only
+    // re-encoded when it actually changes (cheap pixel fingerprint), and the page only pulls the
+    // small JPEG (nowArt) when the "art" id it sees changes. "" = no cover -> page shows the note.
+    private static String artKey = null, artData = null;
+
+    private static String artId(MediaMetadata md) {
+        try {
+            android.graphics.Bitmap b = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+            if (b == null || b.getWidth() < 2 || b.getHeight() < 2) { artKey = null; artData = null; return ""; }
+            int w = b.getWidth(), h = b.getHeight(), f = w * 31 + h;
+            for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++)
+                f = f * 31 + b.getPixel((2 * x + 1) * w / 8, (2 * y + 1) * h / 8);
+            String key = Integer.toHexString(f);
+            if (!key.equals(artKey)) {
+                android.graphics.Bitmap s = android.graphics.Bitmap.createScaledBitmap(b, 96, 96, true);
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                s.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out);
+                if (s != b) s.recycle();
+                artData = "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+                artKey = key;
+            }
+            return artKey;
+        } catch (Throwable t) { artKey = null; artData = null; return ""; }
+    }
+
+    /** The current cover as a small JPEG data: URL, or "" when there is none. */
+    public static String nowArt() { String d = artData; return d == null ? "" : d; }
 }
