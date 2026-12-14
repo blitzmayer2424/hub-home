@@ -80,7 +80,7 @@
     font-size:14px;font-weight:600;cursor:pointer;}
   .sbtn.ghost{background:var(--tile);color:var(--txt);border:1px solid var(--line);}
   .close{position:absolute;top:28px;right:34px;width:42px;height:42px;border-radius:50%;background:var(--tile);
-    border:1px solid var(--line);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+    border:1px solid var(--line);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;}
   .close svg{width:22px;height:22px;}
   .wpicks{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
   .wpick{width:78px;height:46px;border-radius:10px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center;}
@@ -95,6 +95,13 @@
   .appitem .chk svg{width:16px;height:16px;color:#2a1705;opacity:0;}
   .appitem.on .chk svg{opacity:1;}
   .countpill{font-size:13px;color:var(--sub);}
+  .shead{position:-webkit-sticky;position:sticky;top:-34px;z-index:2;margin:-34px -40px 6px;padding:34px 40px 14px;
+    background:rgba(6,6,9,.97);border-bottom:1px solid var(--line);}
+  .shead h2{margin-bottom:16px;}
+  .tabs{display:flex;}
+  .tabs button{flex:1;padding:13px 10px;font-size:15px;}
+  .tab{display:none;}
+  .tab.on{display:block;}
   /* matrix rain: two canvases, back layer at half res (soft depth), mirrored glyphs via CSS */
   #mxB,#mxF{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none;transform:scaleX(-1);pointer-events:none;}
   #mxB{opacity:.55;}
@@ -166,22 +173,15 @@
 
 <div id="settings">
   <div class="close" id="sclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
-  <h2>Settings</h2>
+  <div class="shead">
+    <h2>Settings</h2>
+    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
+  </div>
+
+  <div class="tab" data-tab="wall">
   <div class="srow">
     <div><div class="lbl">Background</div><div class="desc">Image, solid dark, or Matrix rain in your accent color</div></div>
     <div class="seg" id="bgSeg"><button data-m="wp">Image</button><button data-m="solid">Solid</button><button data-m="matrix">Matrix</button></div>
-  </div>
-  <div class="srow">
-    <div><div class="lbl">Matrix frame rate</div><div class="desc">Rain speed stays the same; lower = calmer, lighter on the radio</div></div>
-    <div class="seg" id="rateSeg"><button data-f="24">24</button><button data-f="20">20</button><button data-f="18">18</button></div>
-  </div>
-  <div class="srow">
-    <div><div class="lbl">Matrix fall rate</div><div class="desc">Default, Slow (68%), or Ultra slow (25%) for park-and-chill</div></div>
-    <div class="seg" id="fallSeg"><button data-s="default">Default</button><button data-s="slow">Slow</button><button data-s="ultra">Ultra slow</button></div>
-  </div>
-  <div class="srow">
-    <div><div class="lbl">Show FPS</div><div class="desc">Frame counter for testing the Matrix rain</div></div>
-    <button class="sbtn ghost" id="fpsBtn">Off</button>
   </div>
   <div class="srow">
     <div><div class="lbl">Wallpaper</div><div class="desc">Pick an image from storage, or choose a preset</div>
@@ -194,9 +194,28 @@
     <button class="sbtn ghost" id="clearWp">Use solid</button>
   </div>
   <div class="srow">
+    <div><div class="lbl">Matrix frame rate</div><div class="desc">Rain speed stays the same; lower = calmer, lighter on the radio</div></div>
+    <div class="seg" id="rateSeg"><button data-f="24">24</button><button data-f="20">20</button><button data-f="18">18</button></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Matrix fall rate</div><div class="desc">Default, Slow (68%), or Ultra slow (25%) for park-and-chill</div></div>
+    <div class="seg" id="fallSeg"><button data-s="default">Default</button><button data-s="slow">Slow</button><button data-s="ultra">Ultra slow</button></div>
+  </div>
+  </div>
+
+  <div class="tab" data-tab="theme">
+  <div class="srow">
     <div><div class="lbl">Accent color</div><div class="desc">Used for highlights and controls</div></div>
     <div class="swatches" id="accentSw"></div>
   </div>
+  <div style="padding:16px 0;">
+    <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
+    <div class="desc">Tap to show or hide. Up to 10, in the order you pick.</div>
+    <div class="applist" id="applist"></div>
+  </div>
+  </div>
+
+  <div class="tab" data-tab="upd">
   <div class="srow">
     <div><div class="lbl">Updates</div><div class="desc" id="updVer">Installed version</div>
       <div class="desc" id="updMsg" style="color:var(--txt);margin-top:4px;"></div>
@@ -207,10 +226,20 @@
       <button class="sbtn ghost" id="updCheck">Check for updates</button>
     </div>
   </div>
-  <div style="padding:16px 0;">
-    <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
-    <div class="desc">Tap to show or hide. Up to 10, in the order you pick.</div>
-    <div class="applist" id="applist"></div>
+  </div>
+
+  <div class="tab" data-tab="dev">
+  <div class="srow">
+    <div><div class="lbl">Show FPS</div><div class="desc">Frame counter for testing the Matrix rain</div></div>
+    <button class="sbtn ghost" id="fpsBtn">Off</button>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Update source</div><div class="desc">GitHub for normal use. Laptop = local test server (developer only)</div></div>
+    <div class="seg" id="srcSeg"><button data-s="gh">GitHub</button><button data-s="lap">Laptop</button></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
+  </div>
   </div>
   <div style="padding:22px 0 30px;text-align:center;font-size:13px;color:var(--sub);border-top:1px solid var(--line);">
     Hub Home · Made by <b style="color:var(--txt);font-weight:600;">blitzmayer2424</b><br>
@@ -430,6 +459,21 @@
   /* ---- settings sheet ---- */
   document.getElementById('gear').onclick=function(){ document.getElementById('settings').classList.add('open'); };
   document.getElementById('sclose').onclick=function(){ document.getElementById('settings').classList.add('open')&&0; document.getElementById('settings').classList.remove('open'); };
+  /* settings tabs; remembers the last one you opened */
+  function showTab(t){
+    var tabs=document.querySelectorAll('#settings .tab'), b=document.querySelectorAll('#tabSeg button'), i;
+    for(i=0;i<tabs.length;i++) tabs[i].className='tab'+(tabs[i].getAttribute('data-tab')===t?' on':'');
+    for(i=0;i<b.length;i++) b[i].className=(b[i].getAttribute('data-t')===t?'sel':'');
+    document.getElementById('settings').scrollTop=0;
+    try{ localStorage.setItem('stab',t); }catch(e){}
+  }
+  (function(){
+    var b=document.querySelectorAll('#tabSeg button');
+    for(var i=0;i<b.length;i++) b[i].onclick=function(){ showTab(this.getAttribute('data-t')); };
+    var t='wall'; try{ t=localStorage.getItem('stab')||'wall'; }catch(e){}
+    if(!document.querySelector('#settings .tab[data-tab="'+t+'"]')) t='wall';
+    showTab(t);
+  })();
   document.getElementById('pickWp').onclick=function(){ if(has('pickWallpaper')) A.pickWallpaper(); };
   document.getElementById('clearWp').onclick=function(){ if(has('clearWallpaper')) A.clearWallpaper(); applyWp(null); setBg('solid'); };
 
@@ -477,14 +521,24 @@
     var ver=document.getElementById('updVer'), msg=document.getElementById('updMsg'),
         notes=document.getElementById('updNotes'), chk=document.getElementById('updCheck'),
         ins=document.getElementById('updInstall');
-    function showVer(){ if(has('appVersion')) ver.textContent='Installed: v'+A.appVersion(); }
+    var srcB=document.querySelectorAll('#srcSeg button'), info=document.getElementById('devInfo');
+    function showVer(){
+      var v=has('appVersion')?A.appVersion():'';
+      if(v) ver.textContent='Installed: v'+v;
+      var lap=v.indexOf('TEST SOURCE')>=0;
+      for(var i=0;i<srcB.length;i++) srcB[i].className=((srcB[i].getAttribute('data-s')==='lap')===lap?'sel':'');
+      var wv=(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?';
+      info.textContent='Hub Home v'+(v?v.replace(/\s*\[TEST SOURCE.*$/,''):'?')+'  ·  WebView '+wv+'  ·  '+screen.width+'×'+screen.height;
+    }
     showVer();
     if(has('uiStatus')){ var n=A.uiStatus(); if(n) msg.textContent=n; }
+    /* Dev tab: pick where "Check for updates" looks */
+    for(var k=0;k<srcB.length;k++) srcB[k].onclick=function(){
+      if(this.className==='sel' || !has('toggleTestSource')) return;
+      var t=A.toggleTestSource(); showVer();
+      msg.textContent=t?'Test source ON (laptop)':'Test source OFF (GitHub)'; notes.textContent=''; ins.style.display='none';
+    };
     if(!has('checkUpdate')){ chk.style.display='none'; return; }
-    /* hidden test switch: 5 quick taps on the version line */
-    var taps=0, tapT=0;
-    ver.onclick=function(){ taps++; clearTimeout(tapT); tapT=setTimeout(function(){taps=0;},1500);
-      if(taps>=5 && has('toggleTestSource')){ taps=0; var t=A.toggleTestSource(); showVer(); msg.textContent=t?'Test source ON (laptop)':'Test source OFF (GitHub)'; } };
     function lock(on){ chk.disabled=on; chk.style.opacity=on?.5:1; }
     chk.onclick=function(){ if(chk.disabled) return; lock(true); ins.style.display='none'; notes.textContent=''; msg.textContent='Checking...'; A.checkUpdate(); };
     ins.onclick=function(){ ins.style.display='none'; lock(true); msg.textContent='Starting...'; A.installUpdate(); };

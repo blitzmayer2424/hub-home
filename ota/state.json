@@ -6,5 +6,5 @@
     "sha256":  "9b64f120fe8491d7ad0dc609a3f678060236c93933218c63656946527ca91fcd",
     "size":  115764,
     "notes":  "First public release: hardened OTA (signed manifest, resume/retry, UI-only updates with auto-rollback)",
-    "uiRev":  1
+    "uiRev":  2
 }
