@@ -53,19 +53,22 @@
   .app span{font-size:14px;font-weight:500;color:#e2e2e6;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .nowbar{display:flex;align-items:center;gap:14px;background:var(--tile);border:1px solid var(--line);
     border-radius:22px;padding:11px 15px;}
-  .np{display:flex;align-items:center;gap:12px;min-width:200px;}
+  .half{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:14px;}   /* left half: song + skip buttons; .tog is the right half */
+  .np{display:flex;align-items:center;gap:12px;flex:1;min-width:0;}
+  .npmeta{min-width:0;}
+  .npmeta b,.npmeta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .art{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none;}
   .art svg{width:24px;height:24px;color:var(--accent);}
   .npmeta b{font-size:15px;font-weight:600;display:block;}
   .npmeta small{font-size:13px;color:var(--sub);}
-  .npbtns{display:flex;align-items:center;gap:6px;}
+  .npbtns{display:flex;align-items:center;gap:6px;flex:none;}
   .rb{width:40px;height:40px;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
   .rb svg{width:20px;height:20px;}
   .rb.play{width:44px;height:44px;background:var(--accent);border:none;}
   .rb.play svg{color:#2a1705;}
   .sep{width:1px;height:38px;background:var(--line);margin:0 2px;}
-  .tog{display:flex;align-items:center;gap:11px;flex:1;justify-content:flex-end;}
+  .tog{display:flex;align-items:center;gap:11px;flex:1 1 0;min-width:0;justify-content:flex-end;}
   .toggle{display:flex;align-items:center;gap:9px;background:var(--tile2);border:1px solid var(--line);
     border-radius:999px;padding:8px 14px;}
   .toggle svg{width:18px;height:18px;color:var(--sub);}
@@ -174,6 +177,7 @@
   <div class="dots none" id="dots"></div>
 
   <div class="nowbar">
+    <div class="half">
     <div class="np">
       <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17.5a3 3 0 1 1-2-2.83V5l10-2v11.5a3 3 0 1 1-2-2.83V7.4l-6 1.2z"/></svg></div>
       <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist"></small></div>
@@ -182,6 +186,7 @@
       <div class="rb" onclick="media('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></div>
       <div class="rb play" onclick="media('play')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
       <div class="rb" onclick="media('next')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg></div>
+    </div>
     </div>
     <div class="sep"></div>
     <div class="tog">

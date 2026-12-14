@@ -56,7 +56,7 @@
     mcuStatus:function(){ return '{"source":false}'; },
     setSource:nop,
     /* Planned FM bridge (Java side not written yet). Formats are the radio's own (backup teardown 2026-12-14):
-       freq in 10 kHz units (10530 = 105.3 FM; AM in kHz), region USA2. The tuner itself lives in parent.SIM.fm. */
+       freq in 10 kHz units (9990 = 99.9 FM; AM in kHz), region USA2. The tuner itself lives in parent.SIM.fm. */
     fmInfo:function(){ return JSON.stringify(H.fm.info()); },
     fmTune:function(f){ log('fmTune '+f); return H.fm.tune(+f); },
     fmStep:function(d){ log('fmStep '+d); return H.fm.step(d>0?1:-1); },
