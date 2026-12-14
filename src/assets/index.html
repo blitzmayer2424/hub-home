@@ -873,7 +873,8 @@
     if(l) document.getElementById('perfL').textContent='Last launch: '+s(l.ready)+' total = WebView '+s(l.web)+' · page load '+s(l.page)
       +' · app list '+(l.fast>=0?s(l.fast)+' (saved list)':s(l.all)+' ('+l.nAll+' apps: names '+s(l.lbl)+', icons '+s(l.ico)+', '+l.hit+' cached)')+(l.js?' · script '+s(l.js.pre)+'/'+s(l.js.apps)+'/'+s(l.js.post):'');
     if(u) document.getElementById('perfU').textContent='Last update: '+s(u.total)+' total = install+compile '+s(u.install)
-      +' · reopen signal '+s(u.signal)+' · app start '+s(u.start);
+      +' · reopen signal '+s(u.signal)+' · app start '+s(u.start)
+      +(u.pre>=0?'  (inside install: checks+copy '+s(u.pre)+' · compile '+s(u.dex)+' · swap+signal '+s(u.post)+')':u.pre===-2?'  (install breakdown not in Android log)':'');
   }
 
   /* settings tabs; remembers the last one you opened */

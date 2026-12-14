@@ -137,9 +137,55 @@ public class MainActivity extends Activity {
                 u.put("start", now - tCreate);                    // app start -> home screen ready
                 u.put("total", now - t0);
                 e.putString("perfUpdate", u.toString()).putBoolean("otaPending", false).remove("otaT1");
+                if (t1 > 0) {                                    // split "install+compile" using Android's own log, off the UI path
+                    final long a = t0, b = t1; final String base = u.toString();
+                    new Thread(new Runnable() { public void run() { installBreakdown(a, b, base); }}).start();
+                }
             }
             e.apply();                 // perf log only: no need to block the page on a disk write
         } catch (Exception ignored) {}
+    }
+
+    /**
+     * After a self-update: reads Android's log (allowed because Hub Home is system-signed) to split
+     * "install+compile" into: before compiling (copy, checks), compiling (dex2oat), after (swap + restart signal).
+     * Saves "pre"/"dex"/"post" (ms) into perfUpdate. Leaves things as they were if the log doesn't have it.
+     */
+    private void installBreakdown(long t0, long t1, String base) {
+        try {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            java.lang.Process lp = Runtime.getRuntime().exec(new String[]{ "logcat", "-d", "-v", "time", "-s", "installd:*", "dex2oat:*" });
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(lp.getInputStream()));
+            String me = getPackageName(), line;
+            long begin = -1, end = -1;
+            while ((line = r.readLine()) != null) {
+                long t = logTime(line);
+                if (t < t0 - 2000 || t > t1 + 2000) continue;               // only this update's window
+                if (begin < 0 && line.contains("BEGIN") && line.contains(me)) begin = t;
+                else if (begin >= 0 && end < 0 && (line.contains("END") && line.contains(me) || line.contains("dex2oat took"))) end = t;
+            }
+            r.close(); lp.destroy();
+            org.json.JSONObject u = new org.json.JSONObject(base);
+            if (begin > 0 && end >= begin) {
+                u.put("pre", begin - t0); u.put("dex", end - begin); u.put("post", t1 - end);
+            } else u.put("pre", -2);                                         // log didn't show it
+            updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** "12-14 05:40:01.123 ..." (logcat -v time, local time, no year) -> epoch ms, or -1. */
+    private static long logTime(String line) {
+        try {
+            if (line.length() < 18 || line.charAt(2) != '-' || line.charAt(5) != ' ') return -1;
+            java.util.Calendar k = java.util.Calendar.getInstance();
+            int y = k.get(java.util.Calendar.YEAR);
+            k.set(y, Integer.parseInt(line.substring(0, 2)) - 1, Integer.parseInt(line.substring(3, 5)),
+                  Integer.parseInt(line.substring(6, 8)), Integer.parseInt(line.substring(9, 11)), Integer.parseInt(line.substring(12, 14)));
+            k.set(java.util.Calendar.MILLISECOND, Integer.parseInt(line.substring(15, 18)));
+            long t = k.getTimeInMillis();
+            if (t > System.currentTimeMillis() + 86400000L) { k.add(java.util.Calendar.YEAR, -1); t = k.getTimeInMillis(); }   // New Year's Eve
+            return t;
+        } catch (Exception e) { return -1; }
     }
 
     // ---- UI loading with automatic rollback ----
