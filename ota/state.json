@@ -6,5 +6,5 @@
     "sha256":  "dcce8be486cabfdc37eaf93b8103c18b66060a414bccaf17f9ad10dca81e5320",
     "size":  128052,
     "notes":  "Apps with more than one icon (like Bluetooth + Bluetooth Music) now show each icon in the picker.",
-    "uiRev":  0
+    "uiRev":  1
 }

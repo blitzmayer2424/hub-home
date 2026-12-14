@@ -218,8 +218,8 @@
     <div class="seg" id="rateSeg"><button data-f="24">24</button><button data-f="20">20</button><button data-f="18">18</button></div>
   </div>
   <div class="srow">
-    <div><div class="lbl">Matrix fall rate</div><div class="desc">Default, Slow (68%), or Ultra slow (25%) for park-and-chill</div></div>
-    <div class="seg" id="fallSeg"><button data-s="default">Default</button><button data-s="slow">Slow</button><button data-s="ultra">Ultra slow</button></div>
+    <div><div class="lbl">Matrix fall rate</div><div class="desc">How fast the rain falls: full speed down to 25% for park-and-chill</div></div>
+    <div class="seg" id="fallSeg"><button data-s="100">100%</button><button data-s="75">75%</button><button data-s="50">50%</button><button data-s="25">25%</button></div>
   </div>
   </div>
 
@@ -583,7 +583,7 @@
   /* ---- matrix rain (2 parallax layers, 24fps cap, accent-colored) ---- */
   var MX=(function(){
     var GL='ｦｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:.=*+-<>|';
-    var STEP=1000/24, FONT='monospace,sans-serif', K=1, S=1; // S = fall-speed multiplier (1 default, .68 slow); K scales motion/fade so rain speed looks the same at any fps
+    var STEP=1000/24, FONT='monospace,sans-serif', K=1, S=1; // S = fall-speed multiplier (1 = 100% ... .25 = 25%); K scales motion/fade so rain speed looks the same at any fps
     var color='#ff6a1a', running=false, raf=0, last=0, sized=false;
     var showFps=false, frames=0, fpsT=0, fpsEl=document.getElementById('fps');
     function rnd(a,b){ return a+Math.random()*(b-a); }
@@ -744,9 +744,11 @@
   }
   document.querySelectorAll('#rateSeg button').forEach(function(b){ b.onclick=function(){ setRate(+b.getAttribute('data-f')); }; });
 
-  var fall=(has('getPref')&&A.getPref('fall'))||'default'; if(['default','slow','ultra'].indexOf(fall)<0) fall='default';
+  var fall=(has('getPref')&&A.getPref('fall'))||'100';
+  fall={'default':'100','slow':'75','ultra':'25'}[fall]||fall;                 /* old saved choices map to the nearest new one */
+  if(['100','75','50','25'].indexOf(fall)<0) fall='100';
   function setFall(m,save){
-    fall=m; MX.setSpeed(m==='ultra'?0.25:m==='slow'?0.68:1); if(save!==false && has('setPref')) A.setPref('fall',m);
+    fall=m; MX.setSpeed(parseInt(m,10)/100); if(save!==false && has('setPref')) A.setPref('fall',m);
     document.querySelectorAll('#fallSeg button').forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-s')===m); });
   }
   document.querySelectorAll('#fallSeg button').forEach(function(b){ b.onclick=function(){ setFall(b.getAttribute('data-s')); }; });
