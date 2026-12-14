@@ -360,7 +360,10 @@
       box.appendChild(row);
     });
   }
-  function loadApps(){ fetchAll(); renderGrid(); renderPicker(); }
+  /* the Settings app picker (all apps + icons) is only built once Settings is actually open */
+  var pickerDirty=true;
+  function settingsOpen(){ return document.getElementById('settings').classList.contains('open'); }
+  function loadApps(){ fetchAll(); renderGrid(); pickerDirty=true; if(settingsOpen()){ renderPicker(); pickerDirty=false; } }
   /* native re-checked the app list in the background and found a change */
   window.onAppsChanged=function(){ loadApps(); };
 
@@ -611,7 +614,7 @@
     if(u) document.getElementById('perfU').textContent='Last update: '+s(u.total)+' total = install+compile '+s(u.install)
       +' · reopen signal '+s(u.signal)+' · app start '+s(u.start);
   }
-  document.getElementById('gear').addEventListener('click',function(){ setTimeout(showPerf,0); });
+  document.getElementById('gear').addEventListener('click',function(){ if(pickerDirty){ renderPicker(); pickerDirty=false; } setTimeout(showPerf,0); });
 
   /* settings tabs; remembers the last one you opened */
   function showTab(t){

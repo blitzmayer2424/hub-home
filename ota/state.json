@@ -6,5 +6,5 @@
     "sha256":  "ff3a50b232ec7fbcb2acf5b6cce150fed39dc5c159b470edce822c5f21ff41e6",
     "size":  123956,
     "notes":  "Faster startup: the app list loads instantly from a saved copy and refreshes quietly in the background.",
-    "uiRev":  0
+    "uiRev":  1
 }
