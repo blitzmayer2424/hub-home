@@ -252,8 +252,8 @@
   </div>
   <div class="srow" id="urlRow">
     <div style="flex:1;margin-right:16px;"><div class="lbl">Local source URL</div>
-      <div class="desc">Base address of your test server. Updates from it must still be signed with Hub Home's update key. Leave empty for the default.</div>
-      <input class="tin" id="srcUrl" type="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="http://192.168.1.50:8765/">
+      <div class="desc">Base address of your test server. Updates from it must still be signed with Hub Home's update key. Example: http://192.168.1.50:8765/</div>
+      <input class="tin" id="srcUrl" type="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="http://192.168.x.x:8765/">
       <div class="desc" id="srcUrlMsg" style="margin-top:6px;"></div>
     </div>
     <button class="sbtn" id="srcUrlSave">Save</button>
@@ -705,7 +705,8 @@
       inp.onfocus=function(){ setTimeout(function(){ try{ inp.scrollIntoView({block:'center'}); }catch(e){ inp.scrollIntoView(); } },350); };
       sv.onclick=function(){
         var r=A.setTestSource(inp.value);
-        if(r){ inp.value=r; um.style.color='var(--sub)'; um.textContent='Saved: '+r; inp.blur(); }
+        if(r==='cleared'){ inp.value=''; um.style.color='var(--sub)'; um.textContent='Cleared'; inp.blur(); }
+        else if(r){ inp.value=r; um.style.color='var(--sub)'; um.textContent='Saved: '+r; inp.blur(); }
         else { um.style.color='var(--accent)'; um.textContent='Not saved: use a plain address like http://192.168.1.50:8765/'; }
       };
     })();

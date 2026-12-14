@@ -64,7 +64,7 @@ public final class Updater {
         "https://raw.githubusercontent.com/blitzmayer2424/hub-home/main/ota/"
     };
     /** Default "Local" test server (Dev tab). Manual switch only, never an automatic fallback. */
-    static final String TEST_SOURCE = "http://10.0.0.76:8765/";
+    static final String TEST_SOURCE = "";   // no built-in Local server: developers enter their own in the Dev tab
 
     private static final int MAX_MANIFEST = 64 * 1024;
     private static final int MAX_FILE = 30 * 1024 * 1024;
@@ -93,13 +93,13 @@ public final class Updater {
     /** Sets the Local source. Returns the saved URL, or "" if it isn't a plain http(s) base URL. Empty = default. */
     String setTestUrl(String u) {
         u = u == null ? "" : u.trim();
-        if (u.length() == 0) { sp.edit().remove("testUrl").commit(); return TEST_SOURCE; }
+        if (u.length() == 0) { sp.edit().remove("testUrl").commit(); return "cleared"; }
         if (u.length() > 200 || !u.matches("(?i)https?://[A-Za-z0-9.\\-\\[\\]:]+(/[A-Za-z0-9._~\\-/]*)?")) return "";
         if (!u.endsWith("/")) u += "/";
         sp.edit().putString("testUrl", u).commit();
         return u;
     }
-    private String[] sources() { return testMode() ? new String[]{ testUrl() } : SOURCES; }
+    private String[] sources() { return testMode() ? (testUrl().length() > 0 ? new String[]{ testUrl() } : new String[0]) : SOURCES; }
     /** A rolled-back UI is only blocked for the app build it was made for. */
     private boolean uiBlocked(int forApk, int rev) { return (forApk + ":" + rev).equals(sp.getString("uiBadKey", "")); }
     /** Orders manifests: higher versionCode wins, then higher UI rev. */
@@ -121,7 +121,7 @@ public final class Updater {
             try {
                 pending = null; pendingKind = null;
                 JSONObject m = null;
-                String lastErr = "Couldn't reach the update source";
+                String lastErr = sources().length == 0 ? "Local source has no address: set one in the Dev tab" : "Couldn't reach the update source";
                 // Ask every source (cache-busted, so GitHub's CDN can't hand back a stale copy)
                 // and keep the newest manifest that passes the signature + package checks.
                 String fresh = "?t=" + System.currentTimeMillis();

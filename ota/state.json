@@ -1,10 +1,10 @@
 {
-    "versionCode":  18,
-    "versionName":  "2.7",
-    "nativeHash":  "7522f92e55066ec2a1ede37904c94e07e043f03bf251e77ae18e0174aa6acb61",
-    "apk":  "HubHome-18.apk",
-    "sha256":  "ff3a50b232ec7fbcb2acf5b6cce150fed39dc5c159b470edce822c5f21ff41e6",
+    "versionCode":  19,
+    "versionName":  "2.8",
+    "nativeHash":  "f17d663f7e8d2430e09ff1128469df774cbe6d299b06c017a6d8e3acbdce8b8a",
+    "apk":  "HubHome-19.apk",
+    "sha256":  "7e90f9e0e92cf118810450a8b3fd7e4f13f00439ace613fc9c1515641e647381",
     "size":  123956,
-    "notes":  "Faster startup: the app list loads instantly from a saved copy and refreshes quietly in the background.",
-    "uiRev":  1
+    "notes":  "Local source no longer has a built-in address; enter your own in the Dev tab.",
+    "uiRev":  0
 }
