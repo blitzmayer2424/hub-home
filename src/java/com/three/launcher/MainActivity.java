@@ -102,7 +102,8 @@ public class MainActivity extends Activity {
 
     private void rollbackUi(int rev, String note) {
         updater.uiFile().delete();
-        updater.prefs().edit().putInt("uiRev", 0).putInt("uiBoots", 0).putInt("uiBad", rev).commit();
+        updater.prefs().edit().putInt("uiRev", 0).putInt("uiBoots", 0)
+            .putString("uiBadKey", updater.installedCode() + ":" + rev).commit();
         uiNote = note;
         uiOk = false;
         web.loadUrl("file:///android_asset/index.html");
@@ -318,15 +319,21 @@ public class MainActivity extends Activity {
         public String appVersion() {
             int r = updater.uiRev();
             return updater.installedName() + " (" + updater.installedCode() + ")" + (r > 0 ? " UI r" + r : "")
-                + (updater.testMode() ? "  [TEST SOURCE: laptop]" : "");
+                + (updater.testMode() ? "  [TEST SOURCE: local]" : "");
         }
+        /** Dev tab: the Local test server's base URL. */
+        @JavascriptInterface
+        public String getTestSource() { return updater.testUrl(); }
+        /** Returns the saved URL, or "" if rejected. Empty input restores the default. */
+        @JavascriptInterface
+        public String setTestSource(String url) { return updater.setTestUrl(url); }
         /** The page calls this once it finished starting; stops the rollback watchdog. */
         @JavascriptInterface
         public void uiOk() { uiOk = true; updater.prefs().edit().putInt("uiBoots", 0).commit(); }
         /** One-time note for the Updates row, e.g. after an automatic rollback. */
         @JavascriptInterface
         public String uiStatus() { String n = uiNote; uiNote = ""; return n; }
-        /** Hidden: 5 taps on the version line switches between GitHub and the laptop test server. */
+        /** Dev tab: switches between GitHub and the Local test server. */
         @JavascriptInterface
         public boolean toggleTestSource() { return updater.toggleTest(); }
         @JavascriptInterface

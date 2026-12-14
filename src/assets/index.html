@@ -100,6 +100,10 @@
   .shead h2{margin-bottom:16px;}
   .tabs{display:flex;}
   .tabs button{flex:1;padding:13px 10px;font-size:15px;}
+  .warn{font-size:13px;color:var(--accent);margin-top:6px;font-weight:500;}
+  .tin{display:block;width:100%;margin-top:10px;background:var(--tile);border:1px solid var(--line);border-radius:12px;
+    color:var(--txt);font-family:inherit;font-size:15px;padding:11px 14px;outline:none;}
+  .tin:focus{border-color:var(--accent);}
   .tab{display:none;}
   .tab.on{display:block;}
   /* matrix rain: two canvases, back layer at half res (soft depth), mirrored glyphs via CSS */
@@ -234,8 +238,18 @@
     <button class="sbtn ghost" id="fpsBtn">Off</button>
   </div>
   <div class="srow">
-    <div><div class="lbl">Update source</div><div class="desc">GitHub for normal use. Local = test server on your own network (developers only)</div></div>
+    <div><div class="lbl">Update source</div><div class="desc">GitHub for normal use. Local = test server on your own network (developers only)</div>
+      <div class="warn">&#9888; Leave this on GitHub unless you know what you're doing. On Local, normal updates won't arrive.</div>
+    </div>
     <div class="seg" id="srcSeg"><button data-s="gh">GitHub</button><button data-s="lap">Local</button></div>
+  </div>
+  <div class="srow" id="urlRow">
+    <div style="flex:1;margin-right:16px;"><div class="lbl">Local source URL</div>
+      <div class="desc">Base address of your test server. Updates from it must still be signed with Hub Home's update key. Leave empty for the default.</div>
+      <input class="tin" id="srcUrl" type="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="http://192.168.1.50:8765/">
+      <div class="desc" id="srcUrlMsg" style="margin-top:6px;"></div>
+    </div>
+    <button class="sbtn" id="srcUrlSave">Save</button>
   </div>
   <div class="srow">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
@@ -538,6 +552,19 @@
       var t=A.toggleTestSource(); showVer();
       msg.textContent=t?'Update source: Local test server':'Update source: GitHub'; notes.textContent=''; ins.style.display='none';
     };
+    /* Dev tab: custom Local source URL (needs app v2.3+) */
+    (function(){
+      var row=document.getElementById('urlRow'), inp=document.getElementById('srcUrl'),
+          um=document.getElementById('srcUrlMsg'), sv=document.getElementById('srcUrlSave');
+      if(!has('setTestSource')){ row.style.display='none'; return; }
+      inp.value=A.getTestSource();
+      inp.onfocus=function(){ setTimeout(function(){ try{ inp.scrollIntoView({block:'center'}); }catch(e){ inp.scrollIntoView(); } },350); };
+      sv.onclick=function(){
+        var r=A.setTestSource(inp.value);
+        if(r){ inp.value=r; um.style.color='var(--sub)'; um.textContent='Saved: '+r; inp.blur(); }
+        else { um.style.color='var(--accent)'; um.textContent='Not saved: use a plain address like http://192.168.1.50:8765/'; }
+      };
+    })();
     if(!has('checkUpdate')){ chk.style.display='none'; return; }
     function lock(on){ chk.disabled=on; chk.style.opacity=on?.5:1; }
     chk.onclick=function(){ if(chk.disabled) return; lock(true); ins.style.display='none'; notes.textContent=''; msg.textContent='Checking...'; A.checkUpdate(); };

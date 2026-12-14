@@ -58,12 +58,12 @@ public final class Updater {
     private static final String PUBKEY =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIg6dcQLz8sQ0VeDFfbkMmygDJqCmypvo2pcyS3qTMb5Y+KkC5//gKGte+vGEOprNsojVtHU8HCSZw1M4jYZWRg==";
 
-    /** Two independent GitHub paths to the same files. Tried in order. */
+    /** Two independent GitHub paths to the same files. Both are checked; the newest signed manifest wins. */
     private static final String[] SOURCES = {
         "https://github.com/blitzmayer2424/hub-home/releases/latest/download/",
         "https://raw.githubusercontent.com/blitzmayer2424/hub-home/main/ota/"
     };
-    /** Manual test switch only (5 taps on the version line). Never an automatic fallback. */
+    /** Default "Local" test server (Dev tab). Manual switch only, never an automatic fallback. */
     static final String TEST_SOURCE = "http://10.0.0.76:8765/";
 
     private static final int MAX_MANIFEST = 64 * 1024;
@@ -89,7 +89,24 @@ public final class Updater {
     // ---------------- sources / state ----------------
     boolean testMode() { return sp.getBoolean("test", false); }
     boolean toggleTest() { boolean t = !testMode(); sp.edit().putBoolean("test", t).commit(); return t; }
-    private String[] sources() { return testMode() ? new String[]{ TEST_SOURCE } : SOURCES; }
+    String testUrl() { return sp.getString("testUrl", TEST_SOURCE); }
+    /** Sets the Local source. Returns the saved URL, or "" if it isn't a plain http(s) base URL. Empty = default. */
+    String setTestUrl(String u) {
+        u = u == null ? "" : u.trim();
+        if (u.length() == 0) { sp.edit().remove("testUrl").commit(); return TEST_SOURCE; }
+        if (u.length() > 200 || !u.matches("(?i)https?://[A-Za-z0-9.\\-\\[\\]:]+(/[A-Za-z0-9._~\\-/]*)?")) return "";
+        if (!u.endsWith("/")) u += "/";
+        sp.edit().putString("testUrl", u).commit();
+        return u;
+    }
+    private String[] sources() { return testMode() ? new String[]{ testUrl() } : SOURCES; }
+    /** A rolled-back UI is only blocked for the app build it was made for. */
+    private boolean uiBlocked(int forApk, int rev) { return (forApk + ":" + rev).equals(sp.getString("uiBadKey", "")); }
+    /** Orders manifests: higher versionCode wins, then higher UI rev. */
+    private static int newness(JSONObject m) {
+        JSONObject ui = m.optJSONObject("ui");
+        return m.optInt("versionCode") * 10000 + (ui != null ? Math.min(ui.optInt("rev"), 9999) : 0);
+    }
 
     File uiFile() { return new File(new File(ctx.getFilesDir(), "ui"), "index.html"); }
     /** Rev of the downloaded UI, only if it was built for the APK that's installed now. */
@@ -105,15 +122,17 @@ public final class Updater {
                 pending = null; pendingKind = null;
                 JSONObject m = null;
                 String lastErr = "Couldn't reach the update source";
+                // Ask every source (cache-busted, so GitHub's CDN can't hand back a stale copy)
+                // and keep the newest manifest that passes the signature + package checks.
+                String fresh = "?t=" + System.currentTimeMillis();
                 for (String base : sources()) {
                     try {
-                        byte[] man = getBytes(base + "update.json", MAX_MANIFEST);
-                        byte[] sig = getBytes(base + "update.json.sig", 4096);
+                        byte[] man = getBytes(base + "update.json" + fresh, MAX_MANIFEST);
+                        byte[] sig = getBytes(base + "update.json.sig" + fresh, 4096);
                         if (!verifySig(man, sig)) { lastErr = "Update rejected: bad signature"; continue; }
                         JSONObject cand = new JSONObject(new String(man, "UTF-8"));
                         if (!ctx.getPackageName().equals(cand.optString("package"))) { lastErr = "Update rejected: wrong app"; continue; }
-                        m = cand;
-                        break;
+                        if (m == null || newness(cand) > newness(m)) m = cand;
                     } catch (Exception e) {
                         lastErr = "Couldn't reach the update source (" + e.getClass().getSimpleName() + ")";
                     }
@@ -130,7 +149,7 @@ public final class Updater {
                     o.put("size", m.optLong("size"));
                     send("found", "Update found: v" + m.optString("versionName"), o);
                 } else if (ui != null && ui.optInt("forApk") == cur && ui.optInt("rev") > uiRev()
-                        && ui.optInt("rev") != sp.getInt("uiBad", -1)) {
+                        && !uiBlocked(cur, ui.optInt("rev"))) {
                     cleanCache(ui.getString("sha256"));
                     pending = m; pendingKind = "ui";
                     o.put("notes", ui.optString("notes"));

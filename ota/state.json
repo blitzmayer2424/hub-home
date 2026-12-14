@@ -1,10 +1,10 @@
 {
-    "versionCode":  13,
-    "versionName":  "2.2",
-    "nativeHash":  "b07541077b4d868d8ef2f1df670f61d4c89c1366badbdd8a29fb22c8ea1b71bb",
-    "apk":  "HubHome-13.apk",
-    "sha256":  "9b64f120fe8491d7ad0dc609a3f678060236c93933218c63656946527ca91fcd",
-    "size":  115764,
-    "notes":  "First public release: hardened OTA (signed manifest, resume/retry, UI-only updates with auto-rollback)",
-    "uiRev":  4
+    "versionCode":  14,
+    "versionName":  "2.3",
+    "nativeHash":  "4c5273ee1219f73e704658641fb265cbdd690b8f4436fce8448cd03ebf8927d1",
+    "apk":  "HubHome-14.apk",
+    "sha256":  "f669d453570e172b7ed2113301dde9d3775a992f8dae162b86cbeed4b33ef5f5",
+    "size":  119860,
+    "notes":  "Dev tab: warning + custom Local source URL. Update checks now ask both GitHub sources fresh and take the newest; rolled-back UIs only blocked for their own app version.",
+    "uiRev":  0
 }
