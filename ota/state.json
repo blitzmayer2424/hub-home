@@ -1,10 +1,10 @@
 {
-    "versionCode":  30,
-    "versionName":  "2.19",
-    "nativeHash":  "c14c5f54e03489494e012552d7f44574cc7b5eb125c7b51aa057ec186a705b24",
-    "apk":  "HubHome-30.apk",
-    "sha256":  "697261a577fc55d00132ba8849c657af757586a0fd02e4f709604b7bfa894e13",
+    "versionCode":  31,
+    "versionName":  "2.20",
+    "nativeHash":  "447235a76c4aaf49a5bd6b4fd43bb8350ffb59a3a6eb9206a8b29aa3845701bc",
+    "apk":  "HubHome-31.apk",
+    "sha256":  "92f0945740477d9e349dcca561a07a5baf1a07dddc80416d76038fc1ba458f20",
     "size":  136244,
-    "notes":  "Install breakdown: read the compiler\u0027s own timing line; shows what the log contained if it can\u0027t tell.",
+    "notes":  "Install timeline + top log sources in the Dev tab.",
     "uiRev":  0
 }

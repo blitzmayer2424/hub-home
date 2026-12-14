@@ -157,21 +157,30 @@ public class MainActivity extends Activity {
             java.lang.Process lp = Runtime.getRuntime().exec(new String[]{ "logcat", "-d", "-v", "time" });
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(lp.getInputStream()));
             String me = getPackageName(), line;
-            long begin = -1, end = -1, took = -1;
-            int total = 0, inWin = 0, others = 0;
-            java.util.ArrayList<String> seen = new java.util.ArrayList<String>();   // evidence for the Dev tab
+            long begin = -1, end = -1, took = -1, first = -1;
+            int total = 0, inWin = 0;
+            java.util.HashMap<String, Integer> tags = new java.util.HashMap<String, Integer>();   // who logs the most
+            java.util.ArrayList<String> steps = new java.util.ArrayList<String>();                  // install timeline
             java.util.regex.Pattern tookP = java.util.regex.Pattern.compile("dex2oat took ([0-9.]+)(ms|s)");
             while ((line = r.readLine()) != null) {
                 total++;
-                if (line.indexOf("(" + android.os.Process.myPid() + ")") < 0) others++;   // proves we can see other apps' logs
                 long t = logTime(line);
+                if (t > 0 && first < 0) first = t;
                 if (t < t0 - 2000 || t > t1 + 2000) continue;               // only this update's window
                 inWin++;
-                boolean dex = line.contains("dex2oat");
-                if ((dex || line.contains(me)) && seen.size() < 6) seen.add(line.length() > 150 ? line.substring(0, 150) : line);
-                if (begin < 0 && dex && line.contains(me)) begin = t;     // compiler started on our app (if logged)
+                String tag = logTag(line);
+                if (tag != null) { Integer n = tags.get(tag); tags.put(tag, n == null ? 1 : n + 1); }
+                boolean dex = line.contains("dex2oat") || line.contains("dexopt") || line.contains("DexInv")
+                    || (tag != null && tag.equals("installd"));
+                boolean ours = line.contains(me);
+                if ((dex || ours) && steps.size() < 14 && line.length() > 19) {
+                    String msg = line.substring(19);
+                    if (msg.length() > 110) msg = msg.substring(0, 110);
+                    steps.add(String.format(java.util.Locale.US, "%+.2fs %s", (t - t0) / 1000.0, msg));
+                }
+                if (begin < 0 && dex && ours) begin = t;
                 java.util.regex.Matcher m = tookP.matcher(line);
-                if (end < 0 && m.find()) {                                  // compiler finished: "dex2oat took 3.2s"
+                if (end < 0 && m.find()) {
                     end = t;
                     double d = Double.parseDouble(m.group(1));
                     took = Math.round("ms".equals(m.group(2)) ? d : d * 1000);
@@ -182,14 +191,20 @@ public class MainActivity extends Activity {
             if (end > 0 && took >= 0) {
                 long b = begin > 0 && begin <= end ? begin : end - took;
                 u.put("pre", Math.max(0, b - t0)); u.put("dex", end - b); u.put("post", Math.max(0, t1 - end));
-            } else {
-                u.put("pre", -2);
-                StringBuilder sb = new StringBuilder();
-                sb.append(total).append(" log lines, ").append(others > 0 ? "can read system log" : "can't read system log")
-                  .append(", ").append(inWin).append(" during the install");
-                for (String sl : seen) sb.append("\n").append(sl);
-                u.put("log", sb.toString());
-            }
+            } else u.put("pre", -2);
+            // timeline + top log spammers, so we can see where the time goes either way
+            StringBuilder sb = new StringBuilder();
+            sb.append(total).append(" log lines (oldest ").append(first > 0 ? String.format(java.util.Locale.US, "%+.1fs", (first - t0) / 1000.0) : "?")
+              .append("), ").append(inWin).append(" during the install. Times are from the hand-off to Android (+0.00s); done at ")
+              .append(String.format(java.util.Locale.US, "%+.2fs", (t1 - t0) / 1000.0)).append(".");
+            java.util.ArrayList<java.util.Map.Entry<String, Integer>> top = new java.util.ArrayList<java.util.Map.Entry<String, Integer>>(tags.entrySet());
+            java.util.Collections.sort(top, new java.util.Comparator<java.util.Map.Entry<String, Integer>>() {
+                public int compare(java.util.Map.Entry<String, Integer> a, java.util.Map.Entry<String, Integer> b) { return b.getValue() - a.getValue(); }
+            });
+            sb.append("\nMost log lines: ");
+            for (int i = 0; i < top.size() && i < 3; i++) sb.append(i > 0 ? ", " : "").append(top.get(i).getKey()).append(" ").append(top.get(i).getValue());
+            for (String st : steps) sb.append("\n").append(st);
+            u.put("log", sb.toString());
             updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
         } catch (Exception e) {
             try {
@@ -198,6 +213,13 @@ public class MainActivity extends Activity {
                 updater.prefs().edit().putString("perfUpdate", u.toString()).apply();
             } catch (Exception ignored) {}
         }
+    }
+
+    /** "12-14 05:00:54.923 I/PackageManager(  637): ..." -> "PackageManager", or null. */
+    private static String logTag(String line) {
+        if (line.length() < 22 || line.charAt(20) != '/') return null;
+        int p = line.indexOf('(', 21);
+        return p > 21 ? line.substring(21, p).trim() : null;
     }
     /** "12-14 05:40:01.123 ..." (logcat -v time, local time, no year) -> epoch ms, or -1. */
     private static long logTime(String line) {
