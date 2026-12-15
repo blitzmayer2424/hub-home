@@ -16,6 +16,7 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
 - **Hub Keyboard (new in 2.29):** an optional tiny on-screen keyboard (about 6 MB of memory, no Google services needed) with big car-friendly keys in your accent color. Every symbol is one or two taps away for Wi-Fi passwords, number fields open on the digits, and Enter says Go / Search / Next / Done. Switch it on in Android Settings → Language & input. Once chosen, Hub keeps it selected after updates and restarts, but never overrides you if you pick another keyboard
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
+- **Background extras (Dev tab):** one-tap switches to turn off apps a car radio doesn't need: ATOTO's firmware updater (ADUPS), Google Partner Setup, Gboard, Gmail, Play Store, and one "Google services" switch for Play services and its framework. Uses Android's own Disable: nothing is deleted, and the same switch turns it back on. Android System WebView can't be switched off (Hub Home runs on it). Turn Google services off while parked and check Android Auto still connects
 
 ## Updates
 

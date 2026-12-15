@@ -1,10 +1,10 @@
 {
-    "versionCode":  41,
-    "versionName":  "2.30",
-    "nativeHash":  "1455c274f538fb116024c0c38571853c57d2172bb0b483912a79e61d9c0fe379",
-    "apk":  "HubHome-41.apk",
-    "sha256":  "1f516cee705d3d71e3b324df74074cb2d5c8aa49f324a8230ac7ba772d6440fc",
+    "versionCode":  42,
+    "versionName":  "2.31",
+    "nativeHash":  "afc8ef71721b4e918749ad259c053efa03a642e10a2dd6d25342768862e689b1",
+    "apk":  "HubHome-42.apk",
+    "sha256":  "97519d8e5a5bd59baec18a71ef4a705b8f268b96eff5ff13be247860545c22b2",
     "size":  148596,
-    "notes":  "Background extras (Settings \u003e Dev) can now also switch off Gboard, Gmail and Play Store, one switch each. Off = Android\u0027s own Disable: nothing is deleted, turn back on anytime. Keep at least one keyboard on.",
+    "notes":  "Background extras (Settings \u003e Dev): new Google services switch turns off Play services and its framework (6 parts) with one tap, and back on the same way. WebView stays protected. Turn it off while parked and check Android Auto still connects.",
     "uiRev":  0
 }

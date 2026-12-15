@@ -94,6 +94,23 @@ public class MainActivity extends Activity {
             || pkg.equals("com.android.vending"));                   // Play Store
     }
 
+    /** De-Google stage 3: switched together as one "Google services" row. Play services first.
+     *  com.google.android.webview is deliberately NOT here (Hub Home runs on it). */
+    private static final String GMS_KEY = "group:google-services";
+    private static final String[] GMS_GROUP = { "com.google.android.gms", "com.google.android.gsf", "com.google.android.gsf.login",
+        "com.google.android.configupdater", "com.google.android.feedback", "com.google.android.backuptransport" };
+
+    private static boolean installed(PackageManager pm, String p) {
+        try { pm.getApplicationInfo(p, PackageManager.GET_DISABLED_COMPONENTS); return true; } catch (Exception e) { return false; }
+    }
+    private static boolean isOn(PackageManager pm, String p) {
+        try {
+            int st = pm.getApplicationEnabledSetting(p);
+            return st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT ? pm.getApplicationInfo(p, PackageManager.GET_DISABLED_COMPONENTS).enabled
+                 : st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        } catch (Exception e) { return false; }
+    }
+
     private boolean wifiConnected() {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -474,11 +491,27 @@ public class MainActivity extends Activity {
                     o.put("pkg", ai.packageName); o.put("label", String.valueOf(ai.loadLabel(pm))); o.put("on", on);
                     a.put(o);
                 }
+                // De-Google stage 3: one switch for the whole Google services core (they only make sense as a set)
+                if (installed(pm, GMS_GROUP[0])) {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("pkg", GMS_KEY); o.put("label", "Google services (Play services + framework, 6 parts)");
+                    o.put("on", isOn(pm, GMS_GROUP[0]));
+                    a.put(o);
+                }
             } catch (Exception ignored) {}
             return a.toString();
         }
         /** Returns the new state (true = on), or the unchanged state if it couldn't switch. */
         @JavascriptInterface public boolean setExtra(String pkg, boolean on) {
+            if (GMS_KEY.equals(pkg)) {
+                PackageManager pm = getPackageManager();
+                for (String p : GMS_GROUP) {
+                    if (!installed(pm, p)) continue;
+                    try { pm.setApplicationEnabledSetting(p, on ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                                                                : PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER, 0); } catch (Exception ignored) {}
+                }
+                return isOn(pm, GMS_GROUP[0]);
+            }
             if (!isExtra(pkg)) return !on;
             try {
                 getPackageManager().setApplicationEnabledSetting(pkg,
