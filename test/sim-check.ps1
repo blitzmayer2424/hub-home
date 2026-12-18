@@ -19,7 +19,7 @@ $checks = @'
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms)), R = {};
   for (let i = 0; i < 50 && !window.SIM; i++) await sleep(100);
-  SIM.prefs.uiScale = '160'; SIM.prefs.mcScale = '160'; SIM.prefs.npScale = '160';
+  SIM.prefs.uiScale = '160'; SIM.prefs.mcScale = '160'; SIM.prefs.npScale = '160'; SIM.prefs.barCap = '0';
   SIM.coldBoot(); await sleep(2500); R.coldBoot = SIM.check();
   SIM.carWake();  await sleep(800);  R.carWake  = SIM.check();
   SIM.reload();   await sleep(2500); R.reload   = SIM.check();
@@ -52,20 +52,42 @@ $checks = @'
   m.barSwap     = q('.tog').left < q('.np').left && Math.abs((q('.npbtns').left + q('.npbtns').right) / 2 - (bar.left + bar.right) / 2) <= 3;
   d.querySelector('#barSeg button[data-b="np"]').click();
   m.barUnswap   = q('.np').left < q('.tog').left;
-  // Music button + now playing sizes (both at 160% from prefs): thirds stay equal, buttons don't overlap or leave the middle third,
-  // cover grows inside its third, brightness slider width never changes. Then both at 80%.
+  // Layout tab. Prefs start music + now playing at 160% with the bar height limit off.
   const rs = () => [].slice.call(d.querySelectorAll('#nowbar .rb')).map(e => e.getBoundingClientRect());
+  const art = () => d.querySelector('#nowbar .art').getBoundingClientRect();
   const sizeOk = () => { const b = rs(), mid = q('.npbtns'), w = [q('.np').width, q('.npbtns').width, q('.tog').width];
     return Math.max.apply(null, w) - Math.min.apply(null, w) <= 2 && b.every(r => r.left >= mid.left - 1 && r.right <= mid.right + 1)
-      && b[0].right <= b[1].left && b[1].right <= b[2].left && d.querySelector('#nowbar .art').getBoundingClientRect().right <= q('.np').right + 1; };
+      && b[0].right <= b[1].left && b[1].right <= b[2].left && art().right <= q('.np').right + 1 && art().left >= q('.np').left - 1; };
+  const gapW = () => rs()[1].left - rs()[0].right;
   const brW = () => Math.round(d.querySelector('#nowbar .bright').getBoundingClientRect().width);
-  const br160 = brW();
-  m.size160Fits = sizeOk() && Math.round(rs()[1].width) >= 69 && Math.round(d.querySelector('#nowbar .art').getBoundingClientRect().width) >= 73;
-  m.size160Spread = rs()[1].left - rs()[0].right >= 15;
-  d.documentElement.style.setProperty('--mc', .8); d.documentElement.style.setProperty('--npz', .8); await sleep(50);
-  m.size80Fits = sizeOk() && Math.round(rs()[1].width) <= 36;
-  m.brightFixed = Math.abs(brW() - br160) <= 1;
-  R.media = m;
+  const cssv = k => parseFloat(W.getComputedStyle(d.documentElement).getPropertyValue(k));
+  const L = async o => { W.setLayout(o); await sleep(60); };
+  const br0 = brW();
+  m.size160Fits   = sizeOk() && Math.round(rs()[1].width) >= 69 && Math.round(art().width) >= 73;
+  m.size160Spread = gapW() >= 25;
+  await L({mc:80, np:80}); const g80 = gapW();
+  m.size80Fits    = sizeOk() && Math.round(rs()[1].width) <= 36;
+  await L({mc:90}); m.splay15 = gapW() / g80 >= 1.25;          // 12.5% bigger buttons x 15% more spread
+  await L({br:160}); m.brightThicker = cssv('--brV') >= 1.59 && Math.abs(brW() - br0) <= 1;   // width never changes
+  await L({br:100});
+  m.brightFixed   = Math.abs(brW() - br0) <= 1;
+  await L({capOn:true, cap:78, mc:160, np:160, br:160}); const nbH = d.getElementById('nowbar').getBoundingClientRect().height;
+  m.capHolds      = nbH <= 79 && sizeOk() && rs()[1].height <= 55;
+  m.capSpreads    = gapW() >= 30;                               // stopped growing, spread out instead
+  await L({capOn:false, mc:100, np:100, br:100, masterOn:true, master:120, ui:80});
+  m.masterAll     = [cssv('--ui'), cssv('--mcV'), cssv('--npA'), cssv('--brV')].every(v => Math.abs(v - 1.2) < .01) && sizeOk();
+  await L({masterOn:false}); m.masterOffRestores = Math.abs(cssv('--ui') - .8) < .01 && Math.abs(cssv('--mcV') - 1) < .01;
+  m.coverLeftEdge = art().left - q('.np').left <= 17;
+  d.querySelector('#barSeg button[data-b="br"]').click(); await sleep(60);
+  m.coverRightEdge = q('.np').right - art().right <= 17 && sizeOk();
+  d.querySelector('#barSeg button[data-b="np"]').click();
+  await L({clk:100}); const t1 = d.getElementById('time').getBoundingClientRect();
+  await L({clk:150}); const t2 = d.getElementById('time').getBoundingClientRect();
+  m.clockBigger   = t2.height >= t1.height * 1.4;
+  m.clockNotDropped = t2.top <= t1.top + 1;
+  await L({clk:100, ui:100, capOn:true});
+  m.layoutTab     = !!d.querySelector('#tabSeg button[data-t="layout"]') && !!d.querySelector('.tab[data-tab="layout"] #mcStep')
+                    && !d.querySelector('.tab[data-tab="theme"] #mcStep');  R.media = m;
   return JSON.stringify(R);
 })()
 '@

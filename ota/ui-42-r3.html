@@ -17,12 +17,12 @@
   #scrim{position:fixed;inset:0;background:rgba(6,6,9,.55);z-index:1;display:none;}
   body.haswp #scrim{display:block;}
   body.haswp{--tile:rgba(26,26,31,.72);--tile2:rgba(20,20,24,.72);}
-  .wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:26px 30px 22px;}
+  .wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:calc(26px - 18px*(var(--clk) - 1)) 30px 22px;}   /* a bigger clock rises instead of pushing everything down */
   .top{display:flex;align-items:flex-start;justify-content:space-between;}
-  .time{font-size:54px;font-weight:700;letter-spacing:-1px;line-height:1;}
-  .time .ampm{font-size:22px;font-weight:600;color:var(--sub);margin-left:8px;}
+  .time{font-size:calc(54px*var(--clk));font-weight:700;letter-spacing:-1px;line-height:1;}
+  .time .ampm{font-size:calc(22px*var(--clk));font-weight:600;color:var(--sub);margin-left:8px;}
   .date{font-size:16px;color:var(--sub);font-weight:500;margin-top:8px;}
-  :root{--ui:1;--mc:1;--npz:1;}   /* sizes (Theme): --ui top-right buttons, --mc music buttons, --npz now playing. The 3 bar thirds never change. */
+  :root{--ui:1;--mcV:1;--mcGap:13px;--npA:1;--npT:1;--npGap:12px;--brV:1;--clk:1;}   /* sizes, set by the Layout tab (applyLayout). The 3 bar thirds never change. */
   .status{display:flex;gap:calc(10px*var(--ui));align-items:center;}
   .chip{display:flex;align-items:center;gap:7px;background:var(--tile);border:1px solid var(--line);
     padding:calc(9px*var(--ui)) calc(14px*var(--ui));border-radius:999px;font-size:14px;font-weight:500;}
@@ -55,24 +55,25 @@
   .nowbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"np btns br";align-items:center;
     background:var(--tile);border:1px solid var(--line);border-radius:22px;padding:11px 0;}
   .nowbar.swap{grid-template-areas:"br btns np";}
+  .nowbar.swap>.np{flex-direction:row-reverse;text-align:right;}   /* cover always on the outer edge */
   .nowbar>.np{grid-area:np;padding:0 15px;}
   .nowbar>.npbtns{grid-area:btns;justify-content:center;align-self:stretch;min-width:0;
     border-left:1px solid var(--line);border-right:1px solid var(--line);}
   .nowbar>.tog{grid-area:br;padding:0 15px;}
-  .np{display:flex;align-items:center;gap:calc(12px*var(--npz));min-width:0;}
+  .np{display:flex;align-items:center;gap:var(--npGap);min-width:0;}
   .npmeta{min-width:0;}
   .npmeta b,.npmeta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .art{width:calc(46px*var(--npz));height:calc(46px*var(--npz));border-radius:calc(12px*var(--npz));background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none;}
-  .art svg{width:calc(24px*var(--npz));height:calc(24px*var(--npz));color:var(--accent);}
+  .art{width:calc(46px*var(--npA));height:calc(46px*var(--npA));border-radius:calc(12px*var(--npA));background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none;}
+  .art svg{width:calc(24px*var(--npA));height:calc(24px*var(--npA));color:var(--accent);}
   .art{overflow:hidden;}
   .art img{width:100%;height:100%;object-fit:cover;display:block;}   /* album cover; the note shows when there is none */
-  .npmeta b{font-size:calc(15px*var(--npz));font-weight:600;display:block;}
-  .npmeta small{font-size:calc(13px*var(--npz));color:var(--sub);}
-  .npbtns{display:flex;align-items:center;gap:calc(10px*var(--mc));}   /* bigger buttons spread further apart */
-  .rb{width:calc(40px*var(--mc));height:calc(40px*var(--mc));flex:none;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
+  .npmeta b{font-size:calc(15px*var(--npT));font-weight:600;display:block;}
+  .npmeta small{font-size:calc(13px*var(--npT));color:var(--sub);}
+  .npbtns{display:flex;align-items:center;gap:var(--mcGap);}   /* +15% spread per size step up from 80% */
+  .rb{width:calc(40px*var(--mcV));height:calc(40px*var(--mcV));flex:none;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
-  .rb svg{width:calc(20px*var(--mc));height:calc(20px*var(--mc));}
-  .rb.play{width:calc(44px*var(--mc));height:calc(44px*var(--mc));background:var(--accent);border:none;}
+  .rb svg{width:calc(20px*var(--mcV));height:calc(20px*var(--mcV));}
+  .rb.play{width:calc(44px*var(--mcV));height:calc(44px*var(--mcV));background:var(--accent);border:none;}
   .rb.play svg{color:#2a1705;}
   .tog{display:flex;align-items:center;gap:11px;min-width:0;}
   .toggle{display:flex;align-items:center;gap:9px;background:var(--tile2);border:1px solid var(--line);
@@ -80,7 +81,14 @@
   .toggle svg{width:18px;height:18px;color:var(--sub);}
   .toggle.hide{display:none;}
   .bright{flex:1;min-width:0;}                                      /* fills its third of the bar */
-  .bright input{width:100%;accent-color:var(--accent);cursor:pointer;height:28px;}
+  /* brightness: width always fills its third; Layout > Brightness slider scales thickness, knob and sun */
+  .nowbar .toggle.bright{gap:calc(9px*var(--brV));padding:calc(8px*var(--brV)) calc(14px*var(--brV));}
+  .nowbar .toggle.bright svg{width:calc(18px*var(--brV));height:calc(18px*var(--brV));flex:none;}
+  .bright input{-webkit-appearance:none;appearance:none;width:100%;height:calc(28px*var(--brV));margin:0;background:transparent;cursor:pointer;}
+  .bright input::-webkit-slider-runnable-track{height:calc(6px*var(--brV));border-radius:99px;
+    background:linear-gradient(to right,var(--accent) var(--bp,70%),rgba(255,255,255,.18) var(--bp,70%));}
+  .bright input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:calc(22px*var(--brV));height:calc(22px*var(--brV));
+    margin-top:calc(-8px*var(--brV));border-radius:50%;background:var(--accent);border:2px solid rgba(0,0,0,.3);}
   .swatches{display:flex;gap:7px;}
   .sw{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
   .sw.sel{border-color:#fff;}
@@ -136,7 +144,8 @@
   .ctl{display:flex;align-items:center;gap:20px;}
   .srow.sub{padding-left:24px;}
   .subs.off{opacity:.35;pointer-events:none;}
-  .drv{font-size:17px;font-weight:600;color:var(--sub);margin-left:16px;letter-spacing:0;display:none;}
+  .step.off{opacity:.35;pointer-events:none;}
+  .drv{font-size:calc(17px*var(--clk));font-weight:600;color:var(--sub);margin-left:16px;letter-spacing:0;display:none;}
   .drv.on{display:inline;}
   .time{transition:opacity .2s;}
   .time.holding{opacity:.45;transition:opacity 3s linear;}
@@ -207,7 +216,7 @@
   <div class="close" id="sclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
   <div class="shead">
     <h2>Settings</h2>
-    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="car">Car</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
+    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="layout">Layout</button><button data-t="car">Car</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
   </div>
 
   <div class="tab" data-tab="wall">
@@ -240,18 +249,6 @@
     <div class="swatches" id="accentSw"></div>
   </div>
   <div class="srow">
-    <div><div class="lbl">Button size</div><div class="desc">The moon, Wi-Fi and settings buttons in the top-right corner</div></div>
-    <div class="step" id="uiStep"></div>
-  </div>
-  <div class="srow">
-    <div><div class="lbl">Music button size</div><div class="desc">Play, back and skip in the bottom bar. Bigger buttons spread out; the bar stays in even thirds</div></div>
-    <div class="step" id="mcStep"></div>
-  </div>
-  <div class="srow">
-    <div><div class="lbl">Now playing size</div><div class="desc">Cover and song text in the bottom bar. The brightness slider never changes size</div></div>
-    <div class="step" id="npStep"></div>
-  </div>
-  <div class="srow">
     <div><div class="lbl">Bottom bar</div><div class="desc">Which side the song and the brightness slider sit on (music controls stay in the middle)</div></div>
     <div class="seg" id="barSeg"><button data-b="np">Song left</button><button data-b="br">Brightness left</button></div>
   </div>
@@ -259,6 +256,39 @@
     <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
     <div class="desc">Tap to show or hide, in the order you pick. 10 per page, up to 3 pages.</div>
     <div class="applist" id="applist"></div>
+  </div>
+  </div>
+
+  <div class="tab" data-tab="layout">
+  <div class="srow">
+    <div><div class="lbl">Master size</div><div class="desc">On: one size for the corner buttons, brightness slider, music buttons and now playing. Off: each uses its own size below</div></div>
+    <div class="ctl"><div class="step lstep" id="masterStep"></div><div class="tgl" id="masterTgl"></div></div>
+  </div>
+  <div class="subs" id="indivSizes">
+  <div class="srow sub">
+    <div><div class="lbl">Corner buttons</div><div class="desc">Moon, Wi-Fi and settings in the top-right corner</div></div>
+    <div class="step lstep" id="uiStep"></div>
+  </div>
+  <div class="srow sub">
+    <div><div class="lbl">Music buttons</div><div class="desc">Back, play and skip. Each step up spreads them 15% further apart</div></div>
+    <div class="step lstep" id="mcStep"></div>
+  </div>
+  <div class="srow sub">
+    <div><div class="lbl">Now playing</div><div class="desc">Cover and song text. The cover stays on the outer edge</div></div>
+    <div class="step lstep" id="npStep"></div>
+  </div>
+  <div class="srow sub">
+    <div><div class="lbl">Brightness slider</div><div class="desc">Thicker bar, bigger knob and sun. Always fills its third</div></div>
+    <div class="step lstep" id="brStep"></div>
+  </div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Clock size</div><div class="desc">Bigger digits; the clock rises instead of pushing the apps down</div></div>
+    <div class="step lstep" id="clkStep"></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Bar height limit</div><div class="desc">On: the bottom bar stops getting taller at this height, and bigger sizes spread out sideways instead. Off: the bar grows</div></div>
+    <div class="ctl"><div class="step lstep" id="capStep"></div><div class="tgl" id="capTgl"></div></div>
   </div>
   </div>
 
@@ -667,9 +697,10 @@
   });
 
   /* ---- brightness (standard Android, reliable) ---- */
-  function setBright(v){ if(has('setBrightness')) A.setBrightness(parseInt(v,10)); }
-  function refreshBright(){ if(has('getBrightness')) document.getElementById('bright').value=A.getBrightness(); }
-  window.onBright=function(v){ document.getElementById('bright').value=v; };   /* night dimming switched levels */
+  function brFill(){ var e=document.getElementById('bright'); e.style.setProperty('--bp',((e.value-10)/245*100).toFixed(1)+'%'); }   /* accent fill up to the knob */
+  function setBright(v){ brFill(); if(has('setBrightness')) A.setBrightness(parseInt(v,10)); }
+  function refreshBright(){ if(has('getBrightness')) document.getElementById('bright').value=A.getBrightness(); brFill(); }
+  window.onBright=function(v){ document.getElementById('bright').value=v; brFill(); };   /* night dimming switched levels */
   safe('brightness',refreshBright);
 
   /* ---- Car tab. Every option defaults to ON; stored as '1'/'0' prefs the app reads natively. ---- */
@@ -861,20 +892,52 @@
   setAccent(curAccent,false);
   });
 
-  /* ---- size steppers, 80% to 160% in 10% steps: top-right buttons, music buttons, now playing ---- */
-  function sizeStep(boxId,pref,cssVar){
-    var pct=parseInt((has('getPref')&&A.getPref(pref))||'100',10);
-    if(!(pct>=80&&pct<=160)) pct=100;
-    function apply(){ document.documentElement.style.setProperty(cssVar,pct/100); v.textContent=pct+'%'; }
+  /* ---- Layout tab: sizes -> CSS vars. The bottom bar always stays in exact thirds. ----
+     Master on = one size for corner buttons, brightness, music buttons, now playing (clock stays separate).
+     Bar height limit on = items stop growing at the cap; music buttons spread sideways instead. */
+  var LAY={ui:100,mc:100,np:100,br:100,clk:100,master:100,masterOn:false,cap:78,capOn:true};
+  var LPREF={ui:'uiScale',mc:'mcScale',np:'npScale',br:'brScale',clk:'clkScale',master:'masterScale',cap:'barCapPx'};
+  function applyLayout(){
+    var r=document.documentElement.style, m=LAY.masterOn, pick=function(k){ return (m?LAY.master:LAY[k])/100; };
+    var ui=pick('ui'), mc=pick('mc'), np=pick('np'), br=pick('br'), clk=LAY.clk/100;
+    var inner=LAY.capOn?LAY.cap-24:1e9;                    // bar padding 11+11 + borders
+    var mcV=Math.min(mc,inner/44), npA=Math.min(np,inner/46), npT=Math.min(np,inner/36), brV=Math.min(br,inner/46);
+    var steps=Math.max(0,Math.round(mc*100-80)/10);
+    var gap=10*mcV*(1+.15*steps)+(mc-mcV)*40;              // +15% splay per step from 80%; capped size turns into extra spread
+    var mid=document.querySelector('#nowbar>.npbtns'), w=mid?mid.clientWidth:0;
+    if(w>0) gap=Math.min(gap,Math.max(4,(w-20-124*mcV)/2)); // never leave the middle third
+    r.setProperty('--ui',ui); r.setProperty('--mcV',mcV.toFixed(3)); r.setProperty('--mcGap',gap.toFixed(1)+'px');
+    r.setProperty('--npA',npA.toFixed(3)); r.setProperty('--npT',npT.toFixed(3)); r.setProperty('--npGap',(12*npT).toFixed(1)+'px');
+    r.setProperty('--brV',brV.toFixed(3)); r.setProperty('--clk',clk);
+    var ind=document.getElementById('indivSizes'); if(ind) ind.classList.toggle('off',m);
+    var ms=document.getElementById('masterStep'); if(ms) ms.classList.toggle('off',!m);
+    var cs=document.getElementById('capStep'); if(cs) cs.classList.toggle('off',!LAY.capOn);
+  }
+  window.setLayout=function(o){ for(var k in o) LAY[k]=o[k]; applyLayout(); };   // also used by the sim check
+  function layStep(boxId,k,min,max,step,unit){
     var box=document.getElementById(boxId), dn=document.createElement('button'), v=document.createElement('div'), up=document.createElement('button');
     dn.innerHTML='&#9660;'; up.innerHTML='&#9650;'; v.className='v';
-    dn.onclick=function(){ if(pct>80){ pct-=10; apply(); if(has('setPref')) A.setPref(pref,''+pct); } };
-    up.onclick=function(){ if(pct<160){ pct+=10; apply(); if(has('setPref')) A.setPref(pref,''+pct); } };
-    box.appendChild(dn); box.appendChild(v); box.appendChild(up); apply();
+    function show(){ v.textContent=LAY[k]+unit; }
+    function go(d){ var n=LAY[k]+d; if(n<min||n>max) return; LAY[k]=n; show(); applyLayout(); if(has('setPref')) A.setPref(LPREF[k],''+n); }
+    dn.onclick=function(){ go(-step); }; up.onclick=function(){ go(step); };
+    box.appendChild(dn); box.appendChild(v); box.appendChild(up); show();
   }
-  safe('button size',function(){ sizeStep('uiStep','uiScale','--ui'); });
-  safe('music button size',function(){ sizeStep('mcStep','mcScale','--mc'); });
-  safe('now playing size',function(){ sizeStep('npStep','npScale','--npz'); });
+  function layTgl(id,k,pref){
+    var el=document.getElementById(id); el.classList.toggle('on',LAY[k]);
+    el.onclick=function(){ LAY[k]=!LAY[k]; el.classList.toggle('on',LAY[k]); applyLayout(); if(has('setPref')) A.setPref(pref,LAY[k]?'1':'0'); };
+  }
+  safe('layout',function(){
+    var g=function(p){ return has('getPref')?A.getPref(p):''; }, num=function(k,min,max){ var n=parseInt(g(LPREF[k])||'',10); if(n>=min&&n<=max) LAY[k]=n; };
+    num('ui',80,160); num('mc',80,160); num('np',80,160); num('br',80,160); num('master',80,160); num('clk',80,150); num('cap',56,120);
+    if(g('uiMaster')==='1') LAY.masterOn=true;
+    if(g('barCap')==='0') LAY.capOn=false;
+    layStep('masterStep','master',80,160,10,'%'); layTgl('masterTgl','masterOn','uiMaster');
+    layStep('uiStep','ui',80,160,10,'%'); layStep('mcStep','mc',80,160,10,'%'); layStep('npStep','np',80,160,10,'%');
+    layStep('brStep','br',80,160,10,'%'); layStep('clkStep','clk',80,150,10,'%');
+    layStep('capStep','cap',56,120,2,' px'); layTgl('capTgl','capOn','barCap');
+    applyLayout(); setTimeout(applyLayout,0);
+    window.addEventListener('resize',applyLayout);
+  });
 
   /* ---- wallpaper ---- */
   function applyWp(uri){
