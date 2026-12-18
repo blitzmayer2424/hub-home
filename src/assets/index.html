@@ -51,10 +51,15 @@
   .ic img{width:100%;height:100%;object-fit:cover;}
   .ic svg{width:38px;height:38px;}
   .app span{font-size:14px;font-weight:500;color:#e2e2e6;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .nowbar{display:flex;align-items:center;gap:14px;background:var(--tile);border:1px solid var(--line);
-    border-radius:22px;padding:11px 15px;}
-  .half{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:14px;}   /* left half: song + skip buttons; .tog is the right half */
-  .np{display:flex;align-items:center;gap:12px;flex:1;min-width:0;}
+  /* bottom bar: 3 equal thirds (song | controls | brightness); Theme > Bottom bar can swap the two sides */
+  .nowbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"np btns br";align-items:center;
+    background:var(--tile);border:1px solid var(--line);border-radius:22px;padding:11px 0;}
+  .nowbar.swap{grid-template-areas:"br btns np";}
+  .nowbar>.np{grid-area:np;padding:0 15px;}
+  .nowbar>.npbtns{grid-area:btns;justify-content:center;align-self:stretch;
+    border-left:1px solid var(--line);border-right:1px solid var(--line);}
+  .nowbar>.tog{grid-area:br;padding:0 15px;}
+  .np{display:flex;align-items:center;gap:12px;min-width:0;}
   .npmeta{min-width:0;}
   .npmeta b,.npmeta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .art{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;flex:none;}
@@ -63,19 +68,18 @@
   .art img{width:100%;height:100%;object-fit:cover;display:block;}   /* album cover; the note shows when there is none */
   .npmeta b{font-size:15px;font-weight:600;display:block;}
   .npmeta small{font-size:13px;color:var(--sub);}
-  .npbtns{display:flex;align-items:center;gap:6px;flex:none;}
+  .npbtns{display:flex;align-items:center;gap:10px;}
   .rb{width:40px;height:40px;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
   .rb svg{width:20px;height:20px;}
   .rb.play{width:44px;height:44px;background:var(--accent);border:none;}
   .rb.play svg{color:#2a1705;}
-  .sep{width:1px;height:38px;background:var(--line);margin:0 2px;}
-  .tog{display:flex;align-items:center;gap:11px;flex:1 1 0;min-width:0;justify-content:flex-end;}
+  .tog{display:flex;align-items:center;gap:11px;min-width:0;}
   .toggle{display:flex;align-items:center;gap:9px;background:var(--tile2);border:1px solid var(--line);
     border-radius:999px;padding:8px 14px;}
   .toggle svg{width:18px;height:18px;color:var(--sub);}
   .toggle.hide{display:none;}
-  .bright{flex:1;min-width:120px;}                                  /* fills the rest of the bar after the skip buttons */
+  .bright{flex:1;min-width:0;}                                      /* fills its third of the bar */
   .bright input{width:100%;accent-color:var(--accent);cursor:pointer;height:28px;}
   .swatches{display:flex;gap:7px;}
   .sw{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
@@ -178,8 +182,7 @@
   <div class="pager" id="pager"><div class="strip" id="strip"><div class="grid" id="grid"></div></div></div>
   <div class="dots none" id="dots"></div>
 
-  <div class="nowbar">
-    <div class="half">
+  <div class="nowbar" id="nowbar">
     <div class="np">
       <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17.5a3 3 0 1 1-2-2.83V5l10-2v11.5a3 3 0 1 1-2-2.83V7.4l-6 1.2z"/></svg><img id="npArt" alt="" style="display:none"></div>
       <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist"></small></div>
@@ -189,8 +192,6 @@
       <div class="rb play" onclick="media('play')"><svg viewBox="0 0 24 24" fill="currentColor"><path id="npIcon" d="M8 5v14l11-7z"/></svg></div>
       <div class="rb" onclick="media('next')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg></div>
     </div>
-    </div>
-    <div class="sep"></div>
     <div class="tog">
       <div class="toggle bright">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg>
@@ -241,6 +242,10 @@
   <div class="srow">
     <div><div class="lbl">Button size</div><div class="desc">The moon, Wi-Fi and settings buttons in the top-right corner</div></div>
     <div class="step" id="uiStep"></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Bottom bar</div><div class="desc">Which side the song and the brightness slider sit on (music controls stay in the middle)</div></div>
+    <div class="seg" id="barSeg"><button data-b="np">Song left</button><button data-b="br">Brightness left</button></div>
   </div>
   <div style="padding:16px 0;">
     <div class="lbl">Apps on home <span class="countpill" id="appCount"></span></div>
@@ -977,6 +982,15 @@
     if(m==='wp') applyWp(wpUri()); else if(m==='solid') applyWp(null);
   }
   document.querySelectorAll('#bgSeg button').forEach(function(b){ b.onclick=function(){ setBg(b.getAttribute('data-m')); }; });
+
+  var barLeft=(has('getPref')&&A.getPref('barLeft'))==='br'?'br':'np';   /* bottom bar: song (default) or brightness on the left */
+  function setBar(m,save){
+    barLeft=m; document.getElementById('nowbar').classList.toggle('swap', m==='br');
+    if(save!==false && has('setPref')) A.setPref('barLeft',m);
+    document.querySelectorAll('#barSeg button').forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-b')===m); });
+  }
+  document.querySelectorAll('#barSeg button').forEach(function(b){ b.onclick=function(){ setBar(b.getAttribute('data-b')); }; });
+  setBar(barLeft,false);
 
   var fpsOn=has('getPref')&&A.getPref('fps')==='1';
   function setFpsUi(on){ fpsOn=on; MX.setFps(on); document.getElementById('fpsBtn').textContent=on?'On':'Off'; }

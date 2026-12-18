@@ -6,5 +6,5 @@
     "sha256":  "97519d8e5a5bd59baec18a71ef4a705b8f268b96eff5ff13be247860545c22b2",
     "size":  148596,
     "notes":  "Background extras (Settings \u003e Dev): new Google services switch turns off Play services and its framework (6 parts) with one tap, and back on the same way. WebView stays protected. Turn it off while parked and check Android Auto still connects.",
-    "uiRev":  0
+    "uiRev":  1
 }

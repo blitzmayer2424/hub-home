@@ -43,8 +43,15 @@ $checks = @'
   m.titleShown  = d.getElementById('npTitle').textContent === 'X';
   W.A.nowPlaying = () => '{}'; W.refreshNP();
   m.noteBack    = d.getElementById('npArt').style.display === 'none';
-  const bar = d.querySelector('.nowbar').getBoundingClientRect(), sep = d.querySelector('.sep').getBoundingClientRect();
-  m.barCentered = Math.abs((sep.left + sep.right) / 2 - (bar.left + bar.right) / 2) <= 3;
+  const nb = d.getElementById('nowbar'), bar = nb.getBoundingClientRect();
+  const q = s => d.querySelector('#nowbar > ' + s).getBoundingClientRect();
+  const w3 = [q('.np').width, q('.npbtns').width, q('.tog').width];
+  m.barThirds   = Math.max.apply(null, w3) - Math.min.apply(null, w3) <= 2;
+  m.barCentered = Math.abs((q('.npbtns').left + q('.npbtns').right) / 2 - (bar.left + bar.right) / 2) <= 3;
+  d.querySelector('#barSeg button[data-b="br"]').click();
+  m.barSwap     = q('.tog').left < q('.np').left && Math.abs((q('.npbtns').left + q('.npbtns').right) / 2 - (bar.left + bar.right) / 2) <= 3;
+  d.querySelector('#barSeg button[data-b="np"]').click();
+  m.barUnswap   = q('.np').left < q('.tog').left;
   R.media = m;
   return JSON.stringify(R);
 })()
