@@ -19,7 +19,7 @@ $checks = @'
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms)), R = {};
   for (let i = 0; i < 50 && !window.SIM; i++) await sleep(100);
-  SIM.prefs.uiScale = '160';
+  SIM.prefs.uiScale = '160'; SIM.prefs.mcScale = '160'; SIM.prefs.npScale = '160';
   SIM.coldBoot(); await sleep(2500); R.coldBoot = SIM.check();
   SIM.carWake();  await sleep(800);  R.carWake  = SIM.check();
   SIM.reload();   await sleep(2500); R.reload   = SIM.check();
@@ -52,6 +52,19 @@ $checks = @'
   m.barSwap     = q('.tog').left < q('.np').left && Math.abs((q('.npbtns').left + q('.npbtns').right) / 2 - (bar.left + bar.right) / 2) <= 3;
   d.querySelector('#barSeg button[data-b="np"]').click();
   m.barUnswap   = q('.np').left < q('.tog').left;
+  // Music button + now playing sizes (both at 160% from prefs): thirds stay equal, buttons don't overlap or leave the middle third,
+  // cover grows inside its third, brightness slider width never changes. Then both at 80%.
+  const rs = () => [].slice.call(d.querySelectorAll('#nowbar .rb')).map(e => e.getBoundingClientRect());
+  const sizeOk = () => { const b = rs(), mid = q('.npbtns'), w = [q('.np').width, q('.npbtns').width, q('.tog').width];
+    return Math.max.apply(null, w) - Math.min.apply(null, w) <= 2 && b.every(r => r.left >= mid.left - 1 && r.right <= mid.right + 1)
+      && b[0].right <= b[1].left && b[1].right <= b[2].left && d.querySelector('#nowbar .art').getBoundingClientRect().right <= q('.np').right + 1; };
+  const brW = () => Math.round(d.querySelector('#nowbar .bright').getBoundingClientRect().width);
+  const br160 = brW();
+  m.size160Fits = sizeOk() && Math.round(rs()[1].width) >= 69 && Math.round(d.querySelector('#nowbar .art').getBoundingClientRect().width) >= 73;
+  m.size160Spread = rs()[1].left - rs()[0].right >= 15;
+  d.documentElement.style.setProperty('--mc', .8); d.documentElement.style.setProperty('--npz', .8); await sleep(50);
+  m.size80Fits = sizeOk() && Math.round(rs()[1].width) <= 36;
+  m.brightFixed = Math.abs(brW() - br160) <= 1;
   R.media = m;
   return JSON.stringify(R);
 })()
