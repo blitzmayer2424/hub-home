@@ -137,6 +137,7 @@ public class MainActivity extends Activity {
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, v);
         } catch (Exception e) {}
+        Car.pushOverride(v);                    // keep Android's stronger override in step, or it would undo the drag
     }
 
     private void clearWindowBrightness() {
@@ -307,6 +308,7 @@ public class MainActivity extends Activity {
         if (web != null) web.removeCallbacks(briSave);
         try { unregisterReceiver(wifiWatch); } catch (Exception ignored) {}
         saveBrightness();                       // left mid-drag: still save where the slider ended
+        Beat.stop();                            // DJ cat beat finder: never runs behind another app
         if (web != null) {
             web.loadUrl("javascript:window.hubPause&&window.hubPause()");
             web.onPause();
@@ -421,6 +423,26 @@ public class MainActivity extends Activity {
 
     // ---------------- JS bridge ----------------
     class Bridge {
+
+        /** DJ cat: start the beat finder. Asks once for the audio-level permission; false until granted. */
+        @JavascriptInterface
+        public boolean beatStart() {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                if (!"1".equals(prefs.getString("beatAsked", ""))) {
+                    prefs.edit().putString("beatAsked", "1").apply();
+                    runOnUiThread(new Runnable(){ public void run(){ requestPermissions(new String[]{ android.Manifest.permission.RECORD_AUDIO }, 42); }});
+                }
+                return false;
+            }
+            return Beat.start();
+        }
+
+        @JavascriptInterface
+        public void beatStop() { Beat.stop(); }
+
+        /** "period,lastOnset" in ms (period 0 = no steady beat yet). */
+        @JavascriptInterface
+        public String beat() { return Beat.state(); }
 
         @JavascriptInterface
         public String listAllApps() { return buildAllApps(); }

@@ -1,10 +1,10 @@
 {
-    "versionCode":  42,
-    "versionName":  "2.31",
-    "nativeHash":  "afc8ef71721b4e918749ad259c053efa03a642e10a2dd6d25342768862e689b1",
-    "apk":  "HubHome-42.apk",
-    "sha256":  "97519d8e5a5bd59baec18a71ef4a705b8f268b96eff5ff13be247860545c22b2",
-    "size":  148596,
-    "notes":  "Background extras (Settings \u003e Dev): new Google services switch turns off Play services and its framework (6 parts) with one tap, and back on the same way. WebView stays protected. Turn it off while parked and check Android Auto still connects.",
-    "uiRev":  3
+    "versionCode":  43,
+    "versionName":  "2.32",
+    "nativeHash":  "3e72f24ca609cb51c68c67eca66e4932ccb541006f93be5b78f6875600cfc69f",
+    "apk":  "HubHome-43.apk",
+    "sha256":  "0bddf3841d0b0422b5cf5fac8e437565bace12d78d12cf226af6ec0e06303c44",
+    "size":  156788,
+    "notes":  "v2.32: Text size slider (80-150%, everything but the clock digits) and settings tabs Top or Left in Layout. Night dimming fix: Hub Home now holds your night level on start-up even when the radio\u0027s own brightness code tries to change it. DJ Cat bops to your music: Tempo (steady nod to the song\u0027s bpm, half-time on fast songs) or Hits (dips on each kick and snare), bigger dips on loud hits, deck lights on the beat. Asks once for audio access: it only reads bass levels while the cat is on screen, nothing is recorded or sent. Settings text fixes.",
+    "uiRev":  0
 }

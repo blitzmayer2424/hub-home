@@ -41,6 +41,10 @@
     nowArt:function(){ return ''; },   // real one: small JPEG data: URL of the album cover, '' if none
     getPref:function(k){ return Object.prototype.hasOwnProperty.call(prefs,k)?prefs[k]:''; },
     setPref:function(k,v){ prefs[k]=''+v; },
+    // DJ cat beat finder: a steady fake 141 bpm song while "running"
+    beatStart:function(){ window.__beatOn=true; return true; },
+    beatStop:function(){ window.__beatOn=false; },
+    beat:function(){ if(!window.__beatOn) return 'off'; var p=425, now=Date.now(), lo=now-now%p; return p+','+lo+','+(lo%(p*4)===0?2:1); },
     appVersion:function(){ return H.version; },
     getTestSource:function(){ return ''; },
     setTestSource:function(){ return ''; },

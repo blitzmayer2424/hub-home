@@ -2,7 +2,7 @@
 
 An ultralight dashboard app for Android car head units. Free, no ads, no tracking, no accounts.
 
-Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**. The whole app is about **140 KB**.
+Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**. The whole app is about **150 KB**.
 
 ## Features
 
@@ -11,12 +11,14 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **Backgrounds:** your own picture (up to 25 MB), solid dark, or an animated Matrix rain (adjustable frame rate and fall speed)
 - **Accent colors** and an adjustable size for the top-right buttons
 - **Even bottom bar**: song, music controls and brightness each take a third; Theme can swap the song and brightness sides; the cover art always sits on the outer edge
-- **Layout tab**: sizes for the corner buttons, music buttons (bigger = spread further apart), now playing, brightness slider and clock, a master size switch that sizes them all together, and an optional bar height limit (past it, things spread sideways instead of making the bar taller)
+- **Layout tab**: sizes for the corner buttons, music buttons (bigger = spread further apart), now playing, brightness slider and clock, a master size switch that sizes them all together, an optional bar height limit (past it, things spread sideways instead of making the bar taller), a launcher-wide **text size** (80 to 150%, everything but the clock digits), and **settings tabs across the top or as a list on the left**
 - **Quick controls:** a full-width brightness slider and a Wi-Fi status button (hold it to open Wi-Fi settings)
-- **Car tab:** startup volume every time the car turns on, night dimming on a schedule, a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
+- **Car tab:** startup volume every time the car turns on, night dimming on a schedule (Hub Home keeps the screen at your level even when the radio's own brightness code tries to change it on start-up), a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
 - **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
 - **Hub Keyboard (new in 2.29):** an optional tiny on-screen keyboard (about 6 MB of memory, no Google services needed) with big car-friendly keys in your accent color. Every symbol is one or two taps away for Wi-Fi passwords, number fields open on the digits, and Enter says Go / Search / Next / Done. Switch it on in Android Settings → Language & input. Once chosen, Hub keeps it selected after updates and restarts, but never overrides you if you pick another keyboard
+- **DJ Cat (secret Easter egg):** go to Dev, tap **Build info 10 times** fast, and switch on DJ cat. A little pixel cat moves into a free spot on your first home page and spins records: he dozes with z's when nothing plays, and **bops along to your music** when it does. Pick **Tempo** (a steady nod locked to the song's bpm; fast songs get a chill half-time nod) or **Hits** (he dips on each kick and snare as it lands); loud hits get a bigger dip and the deck lights blink on the beat
+  - To hear the beat, the first time he bops Android asks to allow **audio access** (Android's rule for any music visualizer). He only reads how loud the bass is, about 20 times a second, and only while he's on screen and music is playing. **Nothing is recorded, saved or sent anywhere.** Deny it and he just nods at a slow steady pace
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
 - **Background extras (Dev tab):** one-tap switches to turn off apps a car radio doesn't need: ATOTO's firmware updater (ADUPS), Google Partner Setup, Gboard, Gmail, Play Store, and one "Google services" switch for Play services and its framework. Uses Android's own Disable: nothing is deleted, and the same switch turns it back on. Android System WebView can't be switched off (Hub Home runs on it). Turn Google services off while parked and check Android Auto still connects
 

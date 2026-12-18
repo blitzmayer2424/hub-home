@@ -87,7 +87,35 @@ $checks = @'
   m.clockNotDropped = t2.top <= t1.top + 1;
   await L({clk:100, ui:100, capOn:true});
   m.layoutTab     = !!d.querySelector('#tabSeg button[data-t="layout"]') && !!d.querySelector('.tab[data-tab="layout"] #mcStep')
-                    && !d.querySelector('.tab[data-tab="theme"] #mcStep');  R.media = m;
+                    && !d.querySelector('.tab[data-tab="theme"] #mcStep');
+  // Settings tabs: Top (default) vs Left rail. Left = rail ~10-20% wide on the left, tabs stacked, page beside it, tap switches tab.
+  d.getElementById('gear').click(); await sleep(150);
+  const sb = d.getElementById('settings').getBoundingClientRect();
+  W.setStabs('left', false); await sleep(80);
+  const rail = d.querySelector('#settings .shead').getBoundingClientRect(), tb = [].slice.call(d.querySelectorAll('#tabSeg button')).map(e => e.getBoundingClientRect());
+  d.querySelector('#tabSeg button[data-t="car"]').click(); await sleep(80);
+  const page = d.querySelector('#settings .tab.on').getBoundingClientRect();
+  m.tabsLeft = rail.left <= sb.left + 1 && rail.width >= sb.width * .1 && rail.width <= sb.width * .2
+    && tb.every((r, i) => i === 0 || r.top >= tb[i - 1].bottom - 1) && page.left >= rail.right - 1
+    && d.querySelector('#tabSeg button[data-t="car"]').classList.contains('sel') && d.querySelector('.tab[data-tab="car"]').classList.contains('on');
+  W.setStabs('top', false); await sleep(80);
+  const tb2 = [].slice.call(d.querySelectorAll('#tabSeg button')).map(e => e.getBoundingClientRect());
+  m.tabsTop = tb2.every(r => Math.abs(r.top - tb2[0].top) <= 1);
+  // Text size 150% (worst case) in both tab styles: text scales, clock digits don't, nothing clipped or overflowing.
+  const fsz = sel => parseFloat(W.getComputedStyle(d.querySelector(sel)).fontSize);
+  const clk0 = fsz('#time'), date0 = fsz('#date');
+  await L({fs:150});
+  m.textScales = Math.abs(fsz('#date') - date0 * 1.5) < .6 && Math.abs(fsz('#time') - clk0) < .1;
+  const noClip = () => { const st = d.getElementById('settings'); if (st.scrollWidth > st.clientWidth + 1) return false;
+    return [].slice.call(d.querySelectorAll('#settings .tab.on .seg, #settings .tab.on .step, #tabSeg')).every(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1); };
+  let clipOk = true;
+  for (const side of ['top', 'left']) { W.setStabs(side, false);
+    for (const t of ['theme', 'layout', 'car', 'wall']) { d.querySelector('#tabSeg button[data-t="' + t + '"]').click(); await sleep(60); if (!noClip()) { clipOk = false; m['clip_' + side + '_' + t] = false; } } }
+  m.text150NoClip = clipOk;
+  W.setStabs('top', false); d.getElementById('sclose').click(); await sleep(60);
+  m.text150Bar = sizeOk();
+  await L({fs:100});
+  d.getElementById('sclose').click();  R.media = m;
   return JSON.stringify(R);
 })()
 '@

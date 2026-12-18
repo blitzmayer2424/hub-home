@@ -21,11 +21,11 @@
   .top{display:flex;align-items:flex-start;justify-content:space-between;}
   .time{font-size:calc(54px*var(--clk));font-weight:700;letter-spacing:-1px;line-height:1;}
   .time .ampm{font-size:calc(22px*var(--clk));font-weight:600;color:var(--sub);margin-left:8px;}
-  .date{font-size:16px;color:var(--sub);font-weight:500;margin-top:8px;}
-  :root{--ui:1;--mcV:1;--mcGap:13px;--npA:1;--npT:1;--npGap:12px;--brV:1;--clk:1;}   /* sizes, set by the Layout tab (applyLayout). The 3 bar thirds never change. */
+  .date{font-size:calc(16px*var(--fs));color:var(--sub);font-weight:500;margin-top:8px;}
+  :root{--fs:1;--ui:1;--mcV:1;--mcGap:13px;--npA:1;--npT:1;--npGap:12px;--brV:1;--clk:1;}   /* sizes, set by the Layout tab (applyLayout). The 3 bar thirds never change. */
   .status{display:flex;gap:calc(10px*var(--ui));align-items:center;}
   .chip{display:flex;align-items:center;gap:7px;background:var(--tile);border:1px solid var(--line);
-    padding:calc(9px*var(--ui)) calc(14px*var(--ui));border-radius:999px;font-size:14px;font-weight:500;}
+    padding:calc(9px*var(--ui)) calc(14px*var(--ui));border-radius:999px;font-size:calc(14px*var(--fs));font-weight:500;}
   .chip svg{width:calc(16px*var(--ui));height:calc(16px*var(--ui));}
   .chip.on{color:#8be38b;}
   .chip.hide{display:none;}
@@ -50,7 +50,7 @@
     overflow:hidden;color:#fff;font-size:30px;font-weight:600;}
   .ic img{width:100%;height:100%;object-fit:cover;}
   .ic svg{width:38px;height:38px;}
-  .app span{font-size:14px;font-weight:500;color:#e2e2e6;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .app span{font-size:calc(14px*var(--fs));font-weight:500;color:#e2e2e6;max-width:calc(92px*var(--fs));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   /* bottom bar: 3 equal thirds (song | controls | brightness); Theme > Bottom bar can swap the two sides */
   .nowbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"np btns br";align-items:center;
     background:var(--tile);border:1px solid var(--line);border-radius:22px;padding:11px 0;}
@@ -67,8 +67,8 @@
   .art svg{width:calc(24px*var(--npA));height:calc(24px*var(--npA));color:var(--accent);}
   .art{overflow:hidden;}
   .art img{width:100%;height:100%;object-fit:cover;display:block;}   /* album cover; the note shows when there is none */
-  .npmeta b{font-size:calc(15px*var(--npT));font-weight:600;display:block;}
-  .npmeta small{font-size:calc(13px*var(--npT));color:var(--sub);}
+  .npmeta b{font-size:calc(15px*var(--npT)*var(--fs));font-weight:600;display:block;}
+  .npmeta small{font-size:calc(13px*var(--npT)*var(--fs));color:var(--sub);}
   .npbtns{display:flex;align-items:center;gap:var(--mcGap);}   /* +15% spread per size step up from 80% */
   .rb{width:calc(40px*var(--mcV));height:calc(40px*var(--mcV));flex:none;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
@@ -99,12 +99,15 @@
   #settings{position:fixed;inset:0;z-index:5;background:rgba(6,6,9,.95);display:none;flex-direction:column;
     padding:34px 40px;overflow-y:auto;}
   #settings.open{display:flex;}
-  #settings h2{font-size:22px;font-weight:700;margin-bottom:22px;}
+  #settings h2{font-size:calc(22px*var(--fs));font-weight:700;margin-bottom:22px;}
   .srow{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);}
-  .srow .lbl{font-size:16px;font-weight:500;}
-  .srow .desc{font-size:13px;color:var(--sub);margin-top:3px;}
+  .srow .lbl,.tab .lbl{font-size:calc(16px*var(--fs));font-weight:500;}
+  .srow .desc,.tab .desc{font-size:calc(13px*var(--fs));color:var(--sub);margin-top:3px;}
+  .srow>div:first-child{min-width:0;padding-right:16px;}   /* long descriptions wrap instead of squeezing the controls */
+  .srow .seg button{white-space:nowrap;}
+  .srow>:last-child{flex:none;}   /* controls keep their width; the description wraps */
   .sbtn{background:var(--accent);color:#2a1705;border:none;border-radius:12px;padding:11px 20px;font-family:inherit;
-    font-size:14px;font-weight:600;cursor:pointer;}
+    font-size:calc(14px*var(--fs));font-weight:600;cursor:pointer;}
   .sbtn.ghost{background:var(--tile);color:var(--txt);border:1px solid var(--line);}
   .close{position:absolute;top:28px;right:34px;width:42px;height:42px;border-radius:50%;background:var(--tile);
     border:1px solid var(--line);color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;}
@@ -113,20 +116,29 @@
   .appitem{display:flex;align-items:center;gap:13px;padding:11px 8px;border-radius:12px;cursor:pointer;}
   .appitem:active{background:rgba(255,255,255,.06);}
   .appitem img{width:36px;height:36px;border-radius:10px;}
-  .appitem .nm{flex:1;font-size:15px;}
+  .appitem .nm{flex:1;font-size:calc(15px*var(--fs));}
   .appitem .chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;}
   .appitem.on .chk{background:var(--accent);border-color:var(--accent);}
   .appitem .chk svg{width:16px;height:16px;color:#2a1705;opacity:0;}
   .appitem.on .chk svg{opacity:1;}
-  .countpill{font-size:13px;color:var(--sub);}
+  .countpill{font-size:calc(13px*var(--fs));color:var(--sub);}
   .shead{position:-webkit-sticky;position:sticky;top:-34px;z-index:2;margin:-34px -40px 6px;padding:34px 40px 14px;
     background:rgba(6,6,9,.97);border-bottom:1px solid var(--line);}
   .shead h2{margin-bottom:16px;}
   .tabs{display:flex;}
-  .tabs button{flex:1;padding:13px 10px;font-size:15px;}
-  .warn{font-size:13px;color:var(--accent);margin-top:6px;font-weight:500;}
+  .tabs button{flex:1;padding:13px 10px;font-size:calc(15px*var(--fs));}
+  /* Layout > Settings tabs = Left: a sticky rail (~18% of the screen) with the tabs stacked; the page scrolls on the right */
+  #settings.side{padding:0;}
+  #settings.side.open{display:grid;grid-template-columns:190px minmax(0,1fr);align-items:start;}
+  #settings.side .shead{grid-column:1;grid-row:1 / span 9;position:-webkit-sticky;position:sticky;top:0;height:100vh;margin:0;
+    padding:30px 14px;border-bottom:none;border-right:1px solid var(--line);overflow-y:auto;}
+  #settings.side .shead h2{padding-left:6px;margin-bottom:20px;}
+  #settings.side .tabs{flex-direction:column;}
+  #settings.side .tabs button{flex:none;text-align:left;padding:16px 18px;}
+  #settings.side .tab.on{grid-column:2;grid-row:1;padding:30px 100px 34px 34px;}
+  .warn{font-size:calc(13px*var(--fs));color:var(--accent);margin-top:6px;font-weight:500;}
   .tin{display:block;width:100%;margin-top:10px;background:var(--tile);border:1px solid var(--line);border-radius:12px;
-    color:var(--txt);font-family:inherit;font-size:15px;padding:11px 14px;outline:none;}
+    color:var(--txt);font-family:inherit;font-size:calc(15px*var(--fs));padding:11px 14px;outline:none;}
   .tin:focus{border-color:var(--accent);}
   .tgl{width:54px;height:30px;border-radius:15px;background:var(--tile);border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s;}
   .tgl::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--sub);transition:left .15s,background .15s;}
@@ -138,14 +150,14 @@
   /* Car tab: big arrow steppers (no keyboard, no calendar pickers) */
   .step{display:flex;align-items:center;gap:8px;flex:none;}
   .step button{width:46px;height:46px;border-radius:12px;background:var(--tile);border:1px solid var(--line);color:var(--txt);
-    font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;}
+    font-size:calc(16px*var(--fs));cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;}
   .step button:active{background:var(--accent);color:#2a1705;border-color:var(--accent);}
-  .step .v{min-width:108px;text-align:center;font-size:17px;font-weight:600;}
+  .step .v{min-width:108px;text-align:center;font-size:calc(17px*var(--fs));font-weight:600;}
   .ctl{display:flex;align-items:center;gap:20px;}
   .srow.sub{padding-left:24px;}
   .subs.off{opacity:.35;pointer-events:none;}
   .step.off{opacity:.35;pointer-events:none;}
-  .drv{font-size:calc(17px*var(--clk));font-weight:600;color:var(--sub);margin-left:16px;letter-spacing:0;display:none;}
+  .drv{font-size:calc(17px*var(--clk)*var(--fs));font-weight:600;color:var(--sub);margin-left:16px;letter-spacing:0;display:none;}
   .drv.on{display:inline;}
   .time{transition:opacity .2s;}
   .time.holding{opacity:.45;transition:opacity 3s linear;}
@@ -160,7 +172,7 @@
   #fps{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:4;font:600 12px monospace;
     color:var(--accent);background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none;}
   .seg{display:flex;background:var(--tile);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
-  .seg button{border:none;background:transparent;color:var(--sub);font-family:inherit;font-size:14px;font-weight:600;padding:11px 18px;cursor:pointer;}
+  .seg button{border:none;background:transparent;color:var(--sub);font-family:inherit;font-size:calc(14px*var(--fs));font-weight:600;padding:11px 18px;cursor:pointer;}
   .seg button.sel{background:var(--accent);color:#2a1705;}
   /* park-and-chill: background + big centered clock only; tap anywhere to return */
   #chill{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
@@ -169,7 +181,7 @@
   body.chill .wrap{visibility:hidden;}
   #chill .ct{font-size:150px;font-weight:700;letter-spacing:-4px;line-height:1;text-shadow:0 2px 24px rgba(0,0,0,.85);}
   #chill .ct span{font-size:46px;font-weight:600;color:var(--sub);margin-left:14px;letter-spacing:0;}
-  #chill .cd{font-size:24px;font-weight:500;color:var(--sub);margin-top:14px;text-shadow:0 1px 12px rgba(0,0,0,.9);}
+  #chill .cd{font-size:calc(24px*var(--fs));font-weight:500;color:var(--sub);margin-top:14px;text-shadow:0 1px 12px rgba(0,0,0,.9);}
 </style>
 </head>
 <body>
@@ -283,12 +295,20 @@
   </div>
   </div>
   <div class="srow">
+    <div><div class="lbl">Text size</div><div class="desc">All text in Hub Home and Settings, except the clock digits</div></div>
+    <div class="step lstep" id="fsStep"></div>
+  </div>
+  <div class="srow">
     <div><div class="lbl">Clock size</div><div class="desc">Bigger digits; the clock rises instead of pushing the apps down</div></div>
     <div class="step lstep" id="clkStep"></div>
   </div>
   <div class="srow">
     <div><div class="lbl">Bar height limit</div><div class="desc">On: the bottom bar stops getting taller at this height, and bigger sizes spread out sideways instead. Off: the bar grows</div></div>
     <div class="ctl"><div class="step lstep" id="capStep"></div><div class="tgl" id="capTgl"></div></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Settings tabs</div><div class="desc">Tabs across the top, or a list down the left side with the page scrolling beside it</div></div>
+    <div class="seg" id="stabSeg"><button data-s="top">Top</button><button data-s="left">Left</button></div>
   </div>
   </div>
 
@@ -377,6 +397,10 @@
   <div class="srow" id="catRow" style="display:none;">
     <div><div class="lbl">DJ cat</div></div>
     <div class="tgl" id="catTgl"></div>
+  </div>
+  <div class="srow" id="catBopRow" style="display:none;">
+    <div><div class="lbl">Cat bops to</div><div class="desc">Tempo: steady nod to the song's bpm. Hits: dips on each kick and snare.</div></div>
+    <div class="seg" id="catBopSeg"><button data-v="tempo">Tempo</button><button data-v="hits">Hits</button></div>
   </div>
   </div>
   <div style="padding:22px 0 30px;text-align:center;font-size:13px;color:var(--sub);border-top:1px solid var(--line);">
@@ -645,9 +669,33 @@
       }
     }
     function z(x,y,a){ cx.globalAlpha=a; rect(x,y,4,1,'#dfe3ff'); px(x+2,y+1,'#dfe3ff'); px(x+1,y+2,'#dfe3ff'); rect(x,y+3,4,1,'#dfe3ff'); cx.globalAlpha=1; }
+    // Beat finder (Java Beat): runs only while the cat is on screen AND music plays. Fast songs (>130 bpm)
+    // get a half-time nod; no clear beat = a slow easy nod.
+    var bOn=false, bRetry=0;
+    function beatSync(want){
+      if(!has('beatStart')) return;
+      if(want&&!bOn&&Date.now()>bRetry){ bOn=!!A.beatStart(); if(!bOn) bRetry=Date.now()+30000; }
+      if(!want&&bOn){ A.beatStop(); bOn=false; }
+    }
+    // Bop modes (Dev tab, under the DJ cat switch): 'tempo' = steady nod locked to the song's bpm (default),
+    // 'hits' = dips on each actual kick/snare as it lands. Returns how far the head is down: 0, 1, or 2 (strong hit).
+    function nodPhase(t){
+      var nod=800, ph=t%800, str=1, hits=has('getPref')&&A.getPref('catBop')==='hits';
+      if(bOn){
+        var st=String(A.beat());
+        if(st==='off') bOn=false;
+        else { var s=st.split(','), p=+s[0], lo=+s[1], now=Date.now(), age=now-lo; str=+s[2]||1;
+          if(age<4000){
+            if(hits) return age<180?str:0;                             // the dip right after each hit
+            if(p>0){ nod=p<460?p*2:p; ph=((age%nod)+nod)%nod; return ph<nod*.45?(age<nod?str:1):0; }
+          } }
+      }
+      return ph<nod*.45?1:0;                                           // no clear beat: slow easy nod
+    }
     function frame(){
-      if(page!==0||settingsOpen()||document.body.classList.contains('chill')) return;   // off screen: skip the drawing
+      if(page!==0||settingsOpen()||document.body.classList.contains('chill')){ beatSync(false); return; }   // off screen: skip the drawing
       var t=Date.now()-t0, play=npPlaying;
+      beatSync(play);
       var acc=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff6a1a';
       var hue=(t/(play?22:60))%360;                                  // rainbow fur, calmer while asleep
       var pal={K:'#0b0b0f',D:'hsl('+hue+',55%,30%)',W:'#f4f2ee',P:'#f29bb0',G:'#7fe07a',g:'#0b0b0f',
@@ -664,19 +712,19 @@
       var ang=play?t/180:0, gx=Math.round(25+Math.cos(ang)*3.4), gy=Math.round(19+Math.sin(ang)*1.4);
       px(gx,gy,'#9a9aa8');
       rect(30,17,1,2,'#c9c9d4'); px(29,19,'#c9c9d4');                 // tone arm
-      var beat=(t%500)<250;                                            // 120 bpm
+      var dip=play?nodPhase(t):0, beat=dip>0;                          // follows the song (deck lights too)
       px(19,25,play&&beat?acc:'#55555f'); px(21,25,play&&!beat?acc:'#55555f');
       // arm reaching onto the deck, paw on the record
       rect(15,18,4,2,pal.D); rect(15,17,4,1,pal.K); rect(15,20,4,1,pal.K);
       rect(19,17,3,3,pal.W); rect(19,16,3,1,pal.K); rect(22,17,1,3,pal.K); rect(19,20,3,1,pal.K);
       // head: nods to the beat when music plays, dozes otherwise
-      var bob=play?(beat?1:0):0;
+      var bob=dip;                                                     // 1px nod, 2px on a strong hit
       sprite(HEAD,0,1+bob,pal,!play);
       if(!play){                                                       // z z z drifting up and fading
         for(var i=0;i<3;i++){ var p=((t/3000)+i/3)%1; z(21+Math.round(p*5), Math.round(8-p*10), p<.15?p/.15:1-(p-.15)/.85); }
       }
     }
-    function run(go){ if(go&&!timer){ frame(); timer=setInterval(frame,1000/12); } if(!go&&timer){ clearInterval(timer); timer=0; } }
+    function run(go){ if(go&&!timer){ frame(); timer=setInterval(frame,1000/12); } if(!go&&timer){ clearInterval(timer); timer=0; beatSync(false); } }
     return {
       place:function(g){                                                // g = page 1, or null = hide
         if(on&&g){ g.appendChild(cell); run(true); } else { if(cell.parentNode) cell.parentNode.removeChild(cell); run(false); }
@@ -687,13 +735,20 @@
   },{ place:function(){}, isOn:function(){ return false; }, set:function(){} });
   safe('DJ cat switch',function(){                                                         // the secret: 10 quick taps on Build info
     var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
-    function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); }
+    var bopRow=document.getElementById('catBopRow');
+    function bopShow(){
+      var m=(has('getPref')&&A.getPref('catBop')==='hits')?'hits':'tempo';
+      bopRow.style.display=DJCAT.isOn()?'':'none';
+      document.querySelectorAll('#catBopSeg button').forEach(function(b){ b.classList.toggle('sel',b.getAttribute('data-v')===m); });
+    }
+    document.querySelectorAll('#catBopSeg button').forEach(function(b){ b.onclick=function(){ if(has('setPref')) A.setPref('catBop',b.getAttribute('data-v')); bopShow(); }; });
+    function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); bopShow(); }
     if(has('getPref')&&A.getPref('djcatFound')==='1') show();
     document.getElementById('buildRow').onclick=function(){
       taps++; clearTimeout(tt); tt=setTimeout(function(){ taps=0; },1500);
       if(taps>=10){ taps=0; if(has('setPref')) A.setPref('djcatFound','1'); show(); }
     };
-    tg.onclick=function(){ DJCAT.set(!DJCAT.isOn()); tg.className='tgl'+(DJCAT.isOn()?' on':''); };
+    tg.onclick=function(){ DJCAT.set(!DJCAT.isOn()); tg.className='tgl'+(DJCAT.isOn()?' on':''); bopShow(); };
   });
 
   /* ---- brightness (standard Android, reliable) ---- */
@@ -895,8 +950,8 @@
   /* ---- Layout tab: sizes -> CSS vars. The bottom bar always stays in exact thirds. ----
      Master on = one size for corner buttons, brightness, music buttons, now playing (clock stays separate).
      Bar height limit on = items stop growing at the cap; music buttons spread sideways instead. */
-  var LAY={ui:100,mc:100,np:100,br:100,clk:100,master:100,masterOn:false,cap:78,capOn:true};
-  var LPREF={ui:'uiScale',mc:'mcScale',np:'npScale',br:'brScale',clk:'clkScale',master:'masterScale',cap:'barCapPx'};
+  var LAY={fs:100,ui:100,mc:100,np:100,br:100,clk:100,master:100,masterOn:false,cap:78,capOn:true};
+  var LPREF={fs:'fontScale',ui:'uiScale',mc:'mcScale',np:'npScale',br:'brScale',clk:'clkScale',master:'masterScale',cap:'barCapPx'};
   function applyLayout(){
     var r=document.documentElement.style, m=LAY.masterOn, pick=function(k){ return (m?LAY.master:LAY[k])/100; };
     var ui=pick('ui'), mc=pick('mc'), np=pick('np'), br=pick('br'), clk=LAY.clk/100;
@@ -908,16 +963,17 @@
     if(w>0) gap=Math.min(gap,Math.max(4,(w-20-124*mcV)/2)); // never leave the middle third
     r.setProperty('--ui',ui); r.setProperty('--mcV',mcV.toFixed(3)); r.setProperty('--mcGap',gap.toFixed(1)+'px');
     r.setProperty('--npA',npA.toFixed(3)); r.setProperty('--npT',npT.toFixed(3)); r.setProperty('--npGap',(12*npT).toFixed(1)+'px');
-    r.setProperty('--brV',brV.toFixed(3)); r.setProperty('--clk',clk);
+    r.setProperty('--brV',brV.toFixed(3)); r.setProperty('--clk',clk); r.setProperty('--fs',LAY.fs/100);
     var ind=document.getElementById('indivSizes'); if(ind) ind.classList.toggle('off',m);
     var ms=document.getElementById('masterStep'); if(ms) ms.classList.toggle('off',!m);
     var cs=document.getElementById('capStep'); if(cs) cs.classList.toggle('off',!LAY.capOn);
   }
-  window.setLayout=function(o){ for(var k in o) LAY[k]=o[k]; applyLayout(); };   // also used by the sim check
+  window.setLayout=function(o){ for(var k in o) LAY[k]=o[k]; applyLayout(); document.querySelectorAll('.lstep').forEach(function(s){ if(s._show) s._show(); }); };   // also used by the sim check
   function layStep(boxId,k,min,max,step,unit){
     var box=document.getElementById(boxId), dn=document.createElement('button'), v=document.createElement('div'), up=document.createElement('button');
     dn.innerHTML='&#9660;'; up.innerHTML='&#9650;'; v.className='v';
     function show(){ v.textContent=LAY[k]+unit; }
+    box._show=show;
     function go(d){ var n=LAY[k]+d; if(n<min||n>max) return; LAY[k]=n; show(); applyLayout(); if(has('setPref')) A.setPref(LPREF[k],''+n); }
     dn.onclick=function(){ go(-step); }; up.onclick=function(){ go(step); };
     box.appendChild(dn); box.appendChild(v); box.appendChild(up); show();
@@ -928,15 +984,26 @@
   }
   safe('layout',function(){
     var g=function(p){ return has('getPref')?A.getPref(p):''; }, num=function(k,min,max){ var n=parseInt(g(LPREF[k])||'',10); if(n>=min&&n<=max) LAY[k]=n; };
-    num('ui',80,160); num('mc',80,160); num('np',80,160); num('br',80,160); num('master',80,160); num('clk',80,150); num('cap',56,120);
+    num('fs',80,150); num('ui',80,160); num('mc',80,160); num('np',80,160); num('br',80,160); num('master',80,160); num('clk',80,150); num('cap',56,120);
     if(g('uiMaster')==='1') LAY.masterOn=true;
     if(g('barCap')==='0') LAY.capOn=false;
     layStep('masterStep','master',80,160,10,'%'); layTgl('masterTgl','masterOn','uiMaster');
     layStep('uiStep','ui',80,160,10,'%'); layStep('mcStep','mc',80,160,10,'%'); layStep('npStep','np',80,160,10,'%');
-    layStep('brStep','br',80,160,10,'%'); layStep('clkStep','clk',80,150,10,'%');
+    layStep('brStep','br',80,160,10,'%'); layStep('fsStep','fs',80,150,10,'%'); layStep('clkStep','clk',80,150,10,'%');
     layStep('capStep','cap',56,120,2,' px'); layTgl('capTgl','capOn','barCap');
     applyLayout(); setTimeout(applyLayout,0);
     window.addEventListener('resize',applyLayout);
+  });
+  /* settings tabs on top or down the left side */
+  function setStabs(s,save){
+    document.getElementById('settings').classList.toggle('side',s==='left');
+    document.querySelectorAll('#stabSeg button').forEach(function(b){ b.classList.toggle('sel',b.getAttribute('data-s')===s); });
+    if(save!==false&&has('setPref')) A.setPref('stabSide',s);
+  }
+  window.setStabs=setStabs;
+  safe('settings tabs side',function(){
+    setStabs((has('getPref')&&A.getPref('stabSide'))==='left'?'left':'top',false);
+    document.querySelectorAll('#stabSeg button').forEach(function(b){ b.onclick=function(){ setStabs(b.getAttribute('data-s')); }; });
   });
 
   /* ---- wallpaper ---- */

@@ -114,12 +114,28 @@ final class Car {
         return k.getTimeInMillis();
     }
 
-    private static void set(Context c, int v) {
+    private static void set(Context c, final int v) {
         try {
             Settings.System.putInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
             Settings.System.putInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, v);
         } catch (Exception ignored) {}
+        // Night-dimming fix (12-18): ATOTO's brightness code uses Android's stronger "temporary override", which beats
+        // the plain setting above, and the screen can wake up at a level Android doesn't know about. So we also set
+        // that override ourselves, one step off first and then the real value, which forces a real hardware write.
+        pushOverride(v < 255 ? v + 1 : v - 1);
+        BRI.postDelayed(new Runnable() { public void run() { pushOverride(v); } }, 350);
         Listener l = listener; if (l != null) l.onBrightness(v);
+    }
+
+    private static final android.os.Handler BRI = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** Android's temporary brightness override (hidden API, needs DEVICE_POWER: Hub Home is platform-signed). */
+    static void pushOverride(int v) {
+        try {
+            Object b = Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, "power");
+            Object pm = Class.forName("android.os.IPowerManager$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, b);
+            pm.getClass().getMethod("setTemporaryScreenBrightnessSettingOverride", int.class).invoke(pm, v);
+        } catch (Throwable ignored) {}
     }
 
     // ---------------- Dev tab ----------------
