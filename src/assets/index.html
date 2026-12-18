@@ -106,6 +106,8 @@
   .srow>div:first-child{min-width:0;padding-right:16px;}   /* long descriptions wrap instead of squeezing the controls */
   .srow .seg button{white-space:nowrap;}
   .srow>:last-child{flex:none;}   /* controls keep their width; the description wraps */
+  .srow>:only-child{flex:1 1 auto;}   /* a row that is only text (Dev > Performance) still wraps */
+  .srow .desc{overflow-wrap:break-word;word-wrap:break-word;}
   .sbtn{background:var(--accent);color:#2a1705;border:none;border-radius:12px;padding:11px 20px;font-family:inherit;
     font-size:calc(14px*var(--fs));font-weight:600;cursor:pointer;}
   .sbtn.ghost{background:var(--tile);color:var(--txt);border:1px solid var(--line);}
@@ -623,7 +625,7 @@
     var on=has('getPref')&&A.getPref('djcat')==='1';
     var cv=document.createElement('canvas'); cv.id='djcat'; cv.width=32; cv.height=32;
     var cell=document.createElement('div'); cell.className='app catcell'; cell.appendChild(cv);
-    var cx=cv.getContext('2d'), timer=0, t0=Date.now();
+    var cx=cv.getContext('2d'), active=false, iv=0, t0=Date.now(), accC=null, bopC=null;   // accC/bopC: cached accent + bop mode (reset when changed)
     // 20x16 head and 20x15 body, one char per pixel.
     // K outline, D fur (rainbow), W white, P pink, G eye, g pupil, B headband, H cup (accent), h cup shade
     var HEAD=[
@@ -661,11 +663,24 @@
       '......KKK...........'];
     function px(x,y,c){ cx.fillStyle=c; cx.fillRect(x,y,1,1); }
     function rect(x,y,w,h,c){ cx.fillStyle=c; cx.fillRect(x,y,w,h); }
-    function sprite(map,ox,oy,pal,sleep){
+    // Sprites are pre-cut into same-colour runs (once), grouped by colour: one fillStyle per colour and one
+    // fillRect per run instead of one of each per pixel. Same pixels (runs never overlap inside a sprite).
+    function runs(map,sleep){
+      var by={}, order=[];
+      function key(r,c){ var k=map[r].charAt(c); if(sleep && (k==='G'||k==='g')) k=(r===8?'K':'D'); return k; }   // eyes closed
       for(var r=0;r<map.length;r++) for(var c=0;c<map[r].length;c++){
-        var k=map[r].charAt(c); if(k==='.') continue;
-        if(sleep && (k==='G'||k==='g')) k=(r===8?'K':'D');      // eyes closed
-        px(ox+c,oy+r,pal[k]);
+        var k=key(r,c); if(k==='.') continue;
+        var s=c; while(c+1<map[r].length && key(r,c+1)===k) c++;
+        if(!by[k]){ by[k]=[]; order.push(k); }
+        by[k].push(s,r,c-s+1);
+      }
+      return {order:order, by:by};
+    }
+    var RUNS={body:runs(BODY,false), head:runs(HEAD,false), headSleep:runs(HEAD,true)};
+    function sprite(R,ox,oy,pal){
+      for(var i=0;i<R.order.length;i++){
+        var k=R.order[i], a=R.by[k]; cx.fillStyle=pal[k];
+        for(var j=0;j<a.length;j+=3) cx.fillRect(ox+a[j],oy+a[j+1],a[j+2],1);
       }
     }
     function z(x,y,a){ cx.globalAlpha=a; rect(x,y,4,1,'#dfe3ff'); px(x+2,y+1,'#dfe3ff'); px(x+1,y+2,'#dfe3ff'); rect(x,y+3,4,1,'#dfe3ff'); cx.globalAlpha=1; }
@@ -680,7 +695,8 @@
     // Bop modes (Dev tab, under the DJ cat switch): 'tempo' = steady nod locked to the song's bpm (default),
     // 'hits' = dips on each actual kick/snare as it lands. Returns how far the head is down: 0, 1, or 2 (strong hit).
     function nodPhase(t){
-      var nod=800, ph=t%800, str=1, hits=has('getPref')&&A.getPref('catBop')==='hits';
+      if(bopC===null) bopC=has('getPref')&&A.getPref('catBop')==='hits';
+      var nod=800, ph=t%800, str=1, hits=bopC;
       if(bOn){
         var st=String(A.beat());
         if(st==='off') bOn=false;
@@ -696,13 +712,14 @@
       if(page!==0||settingsOpen()||document.body.classList.contains('chill')){ beatSync(false); return; }   // off screen: skip the drawing
       var t=Date.now()-t0, play=npPlaying;
       beatSync(play);
-      var acc=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff6a1a';
+      if(accC===null) accC=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#ff6a1a';
+      var acc=accC;
       var hue=(t/(play?22:60))%360;                                  // rainbow fur, calmer while asleep
       var pal={K:'#0b0b0f',D:'hsl('+hue+',55%,30%)',W:'#f4f2ee',P:'#f29bb0',G:'#7fe07a',g:'#0b0b0f',
                B:'#3a3a46',H:acc,h:'rgba(0,0,0,.35)'};
       cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,32,32);
       cx.setTransform(1,0,0,1,0,2);                                   // 2px headroom for the z's
-      sprite(BODY,0,15,pal,false);
+      sprite(RUNS.body,0,15,pal);
       // turntable: top deck with record, front face, feet
       rect(17,16,15,1,'#0b0b0f'); rect(17,17,15,5,'#4a4a56'); rect(17,22,15,1,'#0b0b0f');
       rect(17,23,15,5,'#2a2a33'); rect(17,28,15,1,'#0b0b0f'); rect(17,16,1,13,'#0b0b0f'); rect(31,16,1,13,'#0b0b0f');
@@ -719,20 +736,39 @@
       rect(19,17,3,3,pal.W); rect(19,16,3,1,pal.K); rect(22,17,1,3,pal.K); rect(19,20,3,1,pal.K);
       // head: nods to the beat when music plays, dozes otherwise
       var bob=dip;                                                     // 1px nod, 2px on a strong hit
-      sprite(HEAD,0,1+bob,pal,!play);
+      sprite(play?RUNS.head:RUNS.headSleep,0,1+bob,pal);
       if(!play){                                                       // z z z drifting up and fading
         for(var i=0;i<3;i++){ var p=((t/3000)+i/3)%1; z(21+Math.round(p*5), Math.round(8-p*10), p<.15?p/.15:1-(p-.15)/.85); }
       }
     }
-    function run(go){ if(go&&!timer){ frame(); timer=setInterval(frame,1000/12); } if(!go&&timer){ clearInterval(timer); timer=0; beatSync(false); } }
+    // While the Matrix rain runs, the cat draws inside the rain's frames (DJCAT.rainTick) instead of forcing 12 extra
+    // full-screen frames a second of its own. Still 12 cat frames a second on average at every rain fps; its own
+    // timer takes over again whenever the rain isn't running (other backgrounds, Settings open).
+    var catDue=0, CAT_MS=1000/12;
+    // Own 12/s timer only while the cat is placed AND the rain isn't drawing him (no idle wake-ups).
+    function syncTimer(){
+      var want=active&&!(window.MX&&MX.isRunning&&MX.isRunning());
+      if(want&&!iv) iv=setInterval(frame,CAT_MS);
+      if(!want&&iv){ clearInterval(iv); iv=0; }
+    }
+    function run(go){ if(go&&!active){ active=true; frame(); syncTimer(); } if(!go&&active){ active=false; syncTimer(); beatSync(false); } }
     return {
       place:function(g){                                                // g = page 1, or null = hide
         if(on&&g){ g.appendChild(cell); run(true); } else { if(cell.parentNode) cell.parentNode.removeChild(cell); run(false); }
       },
       isOn:function(){ return on; },
+      rainChanged:function(){ syncTimer(); },                          // rain started/stopped: hand drawing over
+      accentChanged:function(){ accC=null; },
+      bopChanged:function(){ bopC=null; },
+      rainTick:function(t,step){                                        // called by the rain after each of its frames
+        if(!active||t<catDue-(step/2-1)) return;
+        if(t-catDue>CAT_MS) catDue=t;                                   // first call, or after a pause: restart the beat
+        catDue+=CAT_MS;
+        try{ frame(); }catch(e){}
+      },
       set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); pickerDirty=true; if(settingsOpen()){ renderPicker(); pickerDirty=false; } }
     };
-  },{ place:function(){}, isOn:function(){ return false; }, set:function(){} });
+  },{ place:function(){}, isOn:function(){ return false; }, rainTick:function(){}, rainChanged:function(){}, accentChanged:function(){}, bopChanged:function(){}, set:function(){} });
   safe('DJ cat switch',function(){                                                         // the secret: 10 quick taps on Build info
     var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
     var bopRow=document.getElementById('catBopRow');
@@ -741,7 +777,7 @@
       bopRow.style.display=DJCAT.isOn()?'':'none';
       document.querySelectorAll('#catBopSeg button').forEach(function(b){ b.classList.toggle('sel',b.getAttribute('data-v')===m); });
     }
-    document.querySelectorAll('#catBopSeg button').forEach(function(b){ b.onclick=function(){ if(has('setPref')) A.setPref('catBop',b.getAttribute('data-v')); bopShow(); }; });
+    document.querySelectorAll('#catBopSeg button').forEach(function(b){ b.onclick=function(){ if(has('setPref')) A.setPref('catBop',b.getAttribute('data-v')); DJCAT.bopChanged(); bopShow(); }; });
     function show(){ row.style.display=''; tg.className='tgl'+(DJCAT.isOn()?' on':''); bopShow(); }
     if(has('getPref')&&A.getPref('djcatFound')==='1') show();
     document.getElementById('buildRow').onclick=function(){
@@ -859,7 +895,8 @@
     var color='#ff6a1a', running=false, raf=0, last=0, sized=false;
     var showFps=false, frames=0, fpsT=0, fpsEl=document.getElementById('fps');
     function rnd(a,b){ return a+Math.random()*(b-a); }
-    function glyph(){ return GL.charAt((Math.random()*GL.length)|0); }
+    var GA=GL.split('');                    // one-char strings made once (split = same code units as charAt)
+    function glyph(){ return GA[(Math.random()*GA.length)|0]; }
 
     // scale = canvas resolution vs screen (back layer is softer/smaller), cell = glyph size in CSS px
     function Layer(id,o){
@@ -880,11 +917,13 @@
         x.font=L.cs+'px '+FONT; x.textBaseline='top'; x.textAlign='center';
         if(o.opaque){ x.fillStyle='#0a0a0c'; x.fillRect(0,0,L.w,L.h); } else x.clearRect(0,0,L.w,L.h);
       };
+      var fdKey=-1, fdStyle='';               // fade colour string, rebuilt only when fps or fall rate changes
       L.step=function(){
         // fade the whole layer a little each frame -> trails
-        var fd=(1-Math.pow(1-o.fade,K*S)).toFixed(4);
-        if(o.opaque){ x.fillStyle='rgba(10,10,12,'+fd+')'; x.fillRect(0,0,L.w,L.h); }
-        else { x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,'+fd+')';
+        var ks=K*S;
+        if(ks!==fdKey){ fdKey=ks; var fd=(1-Math.pow(1-o.fade,ks)).toFixed(4); fdStyle=(o.opaque?'rgba(10,10,12,':'rgba(0,0,0,')+fd+')'; }
+        if(o.opaque){ x.fillStyle=fdStyle; x.fillRect(0,0,L.w,L.h); }
+        else { x.globalCompositeOperation='destination-out'; x.fillStyle=fdStyle;
                x.fillRect(0,0,L.w,L.h); x.globalCompositeOperation='source-over'; }
         var cs=L.cs, rows=L.rows, cols=L.cols;
         for(var i=0;i<cols.length;i++){
@@ -898,7 +937,7 @@
           // new white head
           if(r>=0 && r<rows){ d.g=glyph(); x.fillStyle='#fff6ec'; x.fillText(d.g,px,r*cs); }
           d.last=r;
-          if(r>=rows) cols[i]=drop(false);
+          if(r>=rows){ d.y=-rnd(1,rows*o.gap); d.v=rnd(o.vMin,o.vMax); d.last=-99; d.g=''; }   // = drop(false), reusing the object
         }
         // a couple of glyphs flicker inside trails (classic look)
         for(var k=0;k<o.flicker;k++){
@@ -918,25 +957,30 @@
       if(t-last<STEP-3) return;             // fps cap (30/24/20/18)
       last+=STEP; if(t-last>STEP*3) last=t;  // don't burst after a stall
       B.step(); F.step();
+      if(window.DJCAT&&DJCAT.rainTick) DJCAT.rainTick(t,STEP);   // the cat redraws on rain frames (no extra frames)
       if(showFps){ frames++; if(t-fpsT>=1000){ fpsEl.textContent=Math.round(frames*1000/(t-fpsT))+' fps'; frames=0; fpsT=t; } }
     }
     function resize(){ B.resize(); F.resize(); sized=true; }
+    function catSync(){ if(window.DJCAT&&DJCAT.rainChanged) DJCAT.rainChanged(); }
     window.addEventListener('resize',function(){ if(running) resize(); else sized=false; });
     return {
-      start:function(){ if(running) return; if(!sized) resize(); running=true; last=0; frames=0; raf=requestAnimationFrame(loop); },
-      stop:function(){ running=false; if(raf) cancelAnimationFrame(raf); raf=0; },
+      start:function(){ if(running) return; if(!sized) resize(); running=true; last=0; frames=0; raf=requestAnimationFrame(loop); catSync(); },
+      stop:function(){ var was=running; running=false; if(raf) cancelAnimationFrame(raf); raf=0; if(was) catSync(); },
+      isRunning:function(){ return running; },
+      free:function(){ this.stop(); ['mxB','mxF'].forEach(function(id){ var c=document.getElementById(id); c.width=0; c.height=0; }); sized=false; },   // background isn't Matrix: give the ~3.3 MB of canvas back (next start = fresh rain)
       setColor:function(c){ color=c; },
       setRate:function(f){ STEP=1000/f; K=24/f; last=0; frames=0; },
       setSpeed:function(s){ S=s; },
       setFps:function(on){ showFps=on; frames=0; fpsT=0; last=0; fpsEl.style.display=on?'block':'none'; fpsEl.textContent='-- fps'; }
     };
-  },{ start:function(){}, stop:function(){}, setColor:function(){}, setRate:function(){}, setSpeed:function(){}, setFps:function(){} });
+  },{ start:function(){}, stop:function(){}, isRunning:function(){ return false; }, free:function(){}, setColor:function(){}, setRate:function(){}, setSpeed:function(){}, setFps:function(){} });
 
   /* ---- accent ---- */
   var ACCENTS=['#ff6a1a','#4d9bff','#1DB954','#bf5af2','#ff5a5f','#ffbe36'];
   var curAccent=(has('getPref')&&A.getPref('accent'))||'#ff6a1a';
   if(curAccent==='#ff8a3d'){ curAccent='#ff6a1a'; if(has('setPref')) A.setPref('accent','#ff6a1a'); }
   function setAccent(c,save){ document.documentElement.style.setProperty('--accent',c==='#ffffff'?'#e8e8ea':c);
+    if(window.DJCAT&&DJCAT.accentChanged) DJCAT.accentChanged();
     MX.setColor(c);
     curAccent=c; if(save!==false && has('setPref')) A.setPref('accent',c);
     document.querySelectorAll('#accentSw .sw').forEach(function(x){ x.classList.toggle('sel', x.getAttribute('data-c')===c); }); }
@@ -1119,7 +1163,7 @@
     bgMode=m; if(save!==false && has('setPref')) A.setPref('bg',m);
     document.querySelectorAll('#bgSeg button').forEach(function(b){ b.classList.toggle('sel', b.getAttribute('data-m')===m); });
     if(m==='matrix'){ document.body.classList.add('matrix'); if(!settingsOpen()) MX.start(); }   /* behind Settings: starts when it closes */
-    else { document.body.classList.remove('matrix'); MX.stop(); }
+    else { document.body.classList.remove('matrix'); MX.free(); }
     if(m==='wp') applyWp(wpUri()); else if(m==='solid') applyWp(null);
   }
   document.querySelectorAll('#bgSeg button').forEach(function(b){ b.onclick=function(){ setBg(b.getAttribute('data-m')); }; });

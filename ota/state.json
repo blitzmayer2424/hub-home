@@ -6,5 +6,5 @@
     "sha256":  "0bddf3841d0b0422b5cf5fac8e437565bace12d78d12cf226af6ec0e06303c44",
     "size":  156788,
     "notes":  "v2.32: Text size slider (80-150%, everything but the clock digits) and settings tabs Top or Left in Layout. Night dimming fix: Hub Home now holds your night level on start-up even when the radio\u0027s own brightness code tries to change it. DJ Cat bops to your music: Tempo (steady nod to the song\u0027s bpm, half-time on fast songs) or Hits (dips on each kick and snare), bigger dips on loud hits, deck lights on the beat. Asks once for audio access: it only reads bass levels while the cat is on screen, nothing is recorded or sent. Settings text fixes.",
-    "uiRev":  0
+    "uiRev":  1
 }

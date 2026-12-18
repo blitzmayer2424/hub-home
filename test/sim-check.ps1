@@ -112,10 +112,36 @@ $checks = @'
   for (const side of ['top', 'left']) { W.setStabs(side, false);
     for (const t of ['theme', 'layout', 'car', 'wall']) { d.querySelector('#tabSeg button[data-t="' + t + '"]').click(); await sleep(60); if (!noClip()) { clipOk = false; m['clip_' + side + '_' + t] = false; } } }
   m.text150NoClip = clipOk;
+  // Dev > Performance: long lines wrap inside the page in both tab styles (they ran off the right edge in Left mode).
+  let perfOk = true;
+  for (const side of ['top', 'left']) { W.setStabs(side, false); d.querySelector('#tabSeg button[data-t="dev"]').click(); await sleep(60);
+    const pu = d.getElementById('perfU'), old = pu.textContent;
+    pu.textContent = 'Last update: 8.54s total = install+compile 4.85s · reopen signal 0.27s · app start 3.43s (inside: copy 0.37s · read+compile 1.20s · ui 0.40s) · ' + 'x'.repeat(90);
+    const st = d.getElementById('settings').getBoundingClientRect(), r = pu.getBoundingClientRect();
+    if (r.right > st.right + 1 || pu.scrollWidth > pu.clientWidth + 1) { perfOk = false; m['perfClip_' + side] = false; }
+    pu.textContent = old; }
+  m.perfNoClip = perfOk;
   W.setStabs('top', false); d.getElementById('sclose').click(); await sleep(60);
   m.text150Bar = sizeOk();
   await L({fs:100});
-  d.getElementById('sclose').click();  R.media = m;
+  d.getElementById('sclose').click(); await sleep(100);
+  // DJ cat: 12 frames/s riding the rain's frames when Matrix runs, on his own timer otherwise; leaving Matrix frees the canvases.
+  const catOn0 = W.DJCAT.isOn(), bg0 = W.bgMode;
+  if (!catOn0) W.DJCAT.set(true); await sleep(150);
+  const cc = d.getElementById('djcat').getContext('2d'), oc = cc.clearRect; let n = 0;
+  cc.clearRect = function () { n++; return oc.apply(this, arguments); };
+  const catRate = async () => { n = 0; await sleep(2000); return n / 2; };
+  W.setBg('matrix', false); await sleep(300); const rRain = await catRate();
+  m.catRidesRain = W.MX.isRunning() && rRain >= 10 && rRain <= 14;
+  W.setBg('solid', false); await sleep(300); const rOwn = await catRate();
+  m.catOwnTimer = !W.MX.isRunning() && rOwn >= 10 && rOwn <= 14;
+  m.rainFreed = d.getElementById('mxF').width === 0 && d.getElementById('mxB').width === 0;
+  W.setBg('matrix', false); await sleep(300);
+  m.rainRestarts = W.MX.isRunning() && d.getElementById('mxF').width > 0;
+  delete cc.clearRect;
+  W.setBg(bg0, false); if (!catOn0) W.DJCAT.set(false);
+  m['catFps_rain' + rRain + '_own' + rOwn] = true;   // info line
+  R.media = m;
   return JSON.stringify(R);
 })()
 '@
