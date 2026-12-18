@@ -42,6 +42,10 @@
     getPref:function(k){ return Object.prototype.hasOwnProperty.call(prefs,k)?prefs[k]:''; },
     setPref:function(k,v){ prefs[k]=''+v; },
     // DJ cat beat finder: a steady fake 141 bpm song while "running"
+    // native rain (Dev test switch): the sim has no GPU surface, so these only log; the canvas rain stays in use
+    reloadUi:function(){ log('reloadUi'); setTimeout(function(){ H.reload(); },0); },
+    rainAvail:function(){ return true; }, rainShow:function(v){ log('rainShow '+v); }, rainStart:function(){ log('rainStart'); }, rainStop:function(){ log('rainStop'); },
+    rainColor:function(c){}, rainRate:function(f){}, rainSpeed:function(s){}, rainFps:function(v){},
     beatStart:function(){ window.__beatOn=true; return true; },
     beatStop:function(){ window.__beatOn=false; },
     beat:function(){ if(!window.__beatOn) return 'off'; var p=425, now=Date.now(), lo=now-now%p; return p+','+lo+','+(lo%(p*4)===0?2:1); },

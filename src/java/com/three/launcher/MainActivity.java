@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
         tCreate = System.currentTimeMillis();
         super.onCreate(b);
         prefs = getSharedPreferences("cfg", MODE_PRIVATE);
+        // native rain safety: if Hub died within 8 s of starting it last time, turn the test switch off (no crash loop in the car)
+        if ("1".equals(prefs.getString("rainArm", ""))) prefs.edit().putString("rainNative", "0").putString("rainArm", "").commit();
         Kbd.restore(this);                    // Hub restarting (e.g. after a force-stop) can mean the keyboard got switched away
         web = new WebView(this);
         tWeb = System.currentTimeMillis();
@@ -67,7 +69,9 @@ public class MainActivity extends Activity {
                 }});
             }
         });
-        setContentView(web);
+        root = new android.widget.FrameLayout(this);   // native rain (test switch) goes behind the page here
+        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
         immersive();
         tLoad = System.currentTimeMillis();
         loadUi();
@@ -83,7 +87,25 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onDestroy() { Car.listener = null; Media.unwatch(); super.onDestroy(); }
+    protected void onDestroy() { Car.listener = null; Media.unwatch(); if (rain != null) rain.quit(); super.onDestroy(); }
+
+    // ---- native Matrix rain (Dev test switch): a GPU surface behind a transparent page ----
+    private android.widget.FrameLayout root;
+    private Rain rain;
+    private String rainCol = "#ff6a1a"; private int rainFr = 24; private float rainSp = 1f;   // last values from the page
+    private void rainShow(boolean on) {
+        if (on) {
+            if (rain == null) {
+                prefs.edit().putString("rainArm", "1").commit();
+                web.postDelayed(new Runnable(){ public void run(){ prefs.edit().putString("rainArm", "").apply(); }}, 8000);
+                rain = new Rain(this); rain.setColor(rainCol); rain.setRate(rainFr); rain.setSpeed(rainSp); root.addView(rain, 0, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            }
+            web.setBackgroundColor(0);
+        } else {
+            if (rain != null) { rain.stopRain(); root.removeView(rain); rain.quit(); rain = null; }
+            web.setBackgroundColor(0xFF0A0A0C);
+        }
+    }
 
     /** The only apps the Dev tab may switch off. NEVER add com.google.android.webview (Hub's own engine)
      *  or Play services here without testing: Gboard/Gmail/Play Store are de-Google stage 2. */
@@ -309,6 +331,7 @@ public class MainActivity extends Activity {
         try { unregisterReceiver(wifiWatch); } catch (Exception ignored) {}
         saveBrightness();                       // left mid-drag: still save where the slider ended
         Beat.stop();                            // DJ cat beat finder: never runs behind another app
+        if (rain != null) { rain.stopRain(); rain.onPause(); }   // native rain never runs behind another app
         if (web != null) {
             web.loadUrl("javascript:window.hubPause&&window.hubPause()");
             web.onPause();
@@ -322,6 +345,7 @@ public class MainActivity extends Activity {
         clearWindowBrightness();
         // Wi-Fi chip: Android tells us when the connection changes (only while we're in front)
         try { registerReceiver(wifiWatch, new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION)); } catch (Exception ignored) {}
+        if (rain != null) rain.onResume();      // the page restarts it (hubResume -> MX.start)
         if (web != null) {
             web.resumeTimers();
             web.onResume();
@@ -423,6 +447,23 @@ public class MainActivity extends Activity {
 
     // ---------------- JS bridge ----------------
     class Bridge {
+
+        /** Restart the page the same way every launch loads it (built-in or downloaded page, with the 10 s rollback).
+         *  Used instead of location.reload(), which isn't proven safe on a downloaded page. */
+        @JavascriptInterface public void reloadUi() { runOnUiThread(new Runnable(){ public void run(){ loadUi(); }}); }
+
+        // native rain (Dev test switch); the page's MX object routes here when the switch is on
+        @JavascriptInterface public boolean rainAvail() { return true; }
+        @JavascriptInterface public void rainShow(final boolean on) { runOnUiThread(new Runnable(){ public void run(){ MainActivity.this.rainShow(on); }}); }   // MainActivity's, not this bridge method (that recursed)
+        @JavascriptInterface public void rainStart() { runOnUiThread(new Runnable(){ public void run(){ if (rain != null) rain.startRain(); }}); }
+        @JavascriptInterface public void rainStop() { runOnUiThread(new Runnable(){ public void run(){ if (rain != null) rain.stopRain(); }}); }
+        @JavascriptInterface public void rainColor(final String c) { runOnUiThread(new Runnable(){ public void run(){ rainCol = c; if (rain != null) rain.setColor(c); }}); }
+        @JavascriptInterface public void rainRate(final int f) { runOnUiThread(new Runnable(){ public void run(){ rainFr = f; if (rain != null) rain.setRate(f); }}); }
+        @JavascriptInterface public void rainSpeed(final float sp) { runOnUiThread(new Runnable(){ public void run(){ rainSp = sp; if (rain != null) rain.setSpeed(sp); }}); }
+        @JavascriptInterface public void rainFps(final boolean on) {
+            runOnUiThread(new Runnable(){ public void run(){ if (rain != null) rain.setFps(on, new Rain.Fps(){ public void report(final int f){
+                web.post(new Runnable(){ public void run(){ web.evaluateJavascript("window.onRainFps&&window.onRainFps(" + f + ")", null); }}); }}); }});
+        }
 
         /** DJ cat: start the beat finder. Asks once for the audio-level permission; false until granted. */
         @JavascriptInterface

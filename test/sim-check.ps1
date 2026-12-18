@@ -141,6 +141,30 @@ $checks = @'
   delete cc.clearRect;
   W.setBg(bg0, false); if (!catOn0) W.DJCAT.set(false);
   m['catFps_rain' + rRain + '_own' + rOwn] = true;   // info line
+  // Native rain switch (Dev): the page hands the rain to Hub's GPU surface, hides its own canvases, goes see-through,
+  // and frees the surface when leaving Matrix; with the switch off everything is the normal canvas rain.
+  const bgP = SIM.prefs.bg, nrP = SIM.prefs.rainNative;
+  SIM.prefs.rainNative = '1'; SIM.prefs.bg = 'matrix'; const ln0 = SIM.lines.length; SIM.reload(); await sleep(2500);
+  { const W2 = SIM.frame(), d2 = W2.document, h = d2.documentElement, LG = () => SIM.lines.slice(ln0).join('\n');
+    m.nrainRoutes = h.classList.contains('nrain') && h.classList.contains('nrainOn') && /rainShow true/.test(LG()) && /rainStart/.test(LG()) && !W2.MX.isRunning();
+    m.nrainCanvasOff = W2.getComputedStyle(d2.getElementById('mxF')).display === 'none' && W2.getComputedStyle(d2.getElementById('mxB')).display === 'none';
+    m.nrainSeeThrough = W2.getComputedStyle(d2.body).backgroundColor === 'rgba(0, 0, 0, 0)';
+    m.nrainSwitchShown = d2.getElementById('nrainRow').style.display !== 'none' && d2.getElementById('nrainTgl').classList.contains('on');
+    m.nrainNoErrors = SIM.errors.length === 0;
+    W2.setBg('solid', false); await sleep(100);
+    m.nrainFreed = /rainShow false/.test(LG()) && !h.classList.contains('nrainOn'); }
+  SIM.prefs.rainNative = nrP || ''; SIM.prefs.bg = bgP; SIM.reload(); await sleep(2500);
+  { const d3 = SIM.frame().document; m.nrainOffIsNormal = !d3.documentElement.classList.contains('nrain') && !d3.getElementById('nrainTgl').classList.contains('on'); }
+  // The real Dev switch and "Restart page" restart through Hub's loader (reloadUi), never location.reload(),
+  // and the page comes back up each time (switch on -> native, switch off -> canvas).
+  const up = () => SIM.readyAt > 0 && SIM.errors.length === 0;
+  let ln1 = SIM.lines.length; SIM.frame().document.getElementById('nrainTgl').click(); await sleep(2500);
+  m.nrainSwitchOnReloads = /reloadUi/.test(SIM.lines.slice(ln1).join('\n')) && up() && SIM.frame().document.documentElement.classList.contains('nrain') && SIM.prefs.rainNative === '1';
+  ln1 = SIM.lines.length; SIM.frame().document.getElementById('nrainTgl').click(); await sleep(2500);
+  { const L1 = SIM.lines.slice(ln1).join('\n'); m.nrainSwitchOffReloads = /rainShow false/.test(L1) && /reloadUi/.test(L1) && up() && !SIM.frame().document.documentElement.classList.contains('nrain') && SIM.prefs.rainNative === '0'; }
+  ln1 = SIM.lines.length; SIM.frame().document.getElementById('simCold').click(); await sleep(2500);
+  m.restartPageReloads = /reloadUi/.test(SIM.lines.slice(ln1).join('\n')) && up();
+  SIM.prefs.rainNative = nrP || '';
   R.media = m;
   return JSON.stringify(R);
 })()

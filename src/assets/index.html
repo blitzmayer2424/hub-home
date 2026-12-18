@@ -171,6 +171,9 @@
   body.matrix #mxB,body.matrix #mxF{display:block;}
   body.matrix #wp,body.matrix #scrim{display:none;}
   body.matrix{--tile:rgba(20,20,24,.78);--tile2:rgba(16,16,20,.78);}
+  /* native rain (Dev test switch): the GPU rain is a surface BEHIND the page, so the page goes see-through and the canvases stay off */
+  html.nrain #mxB,html.nrain #mxF{display:none!important;}
+  html.nrainOn,html.nrainOn body{background:transparent!important;}
   #fps{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:4;font:600 12px monospace;
     color:var(--accent);background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;display:none;}
   .seg{display:flex;background:var(--tile);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
@@ -395,6 +398,10 @@
   </div>
   <div class="srow" id="buildRow" style="cursor:default;">
     <div><div class="lbl">Build info</div><div class="desc" id="devInfo"></div></div>
+  </div>
+  <div class="srow" id="nrainRow" style="display:none;">
+    <div><div class="lbl">Native rain (test)</div><div class="desc">Draws the Matrix rain with the radio's graphics chip behind the page instead of inside it. Same look intended; much lighter. Turning it on or off restarts the page.</div></div>
+    <div class="tgl" id="nrainTgl"></div>
   </div>
   <div class="srow" id="catRow" style="display:none;">
     <div><div class="lbl">DJ cat</div></div>
@@ -769,6 +776,13 @@
       set:function(v){ on=v; if(has('setPref')) A.setPref('djcat',v?'1':'0'); renderGrid(); pickerDirty=true; if(settingsOpen()){ renderPicker(); pickerDirty=false; } }
     };
   },{ place:function(){}, isOn:function(){ return false; }, rainTick:function(){}, rainChanged:function(){}, accentChanged:function(){}, bopChanged:function(){}, set:function(){} });
+  safe('native rain switch',function(){
+    if(!has('rainAvail')) return;
+    var row=document.getElementById('nrainRow'), tg=document.getElementById('nrainTgl');
+    var cur=has('getPref')&&A.getPref('rainNative')==='1';   // (this runs before NRAIN is set below)
+    row.style.display=''; tg.className='tgl'+(cur?' on':'');
+    tg.onclick=function(){ var v=!cur; if(has('setPref')) A.setPref('rainNative',v?'1':'0'); if(!v) A.rainShow(false); if(has('reloadUi')) A.reloadUi(); else location.reload(); };
+  });
   safe('DJ cat switch',function(){                                                         // the secret: 10 quick taps on Build info
     var row=document.getElementById('catRow'), tg=document.getElementById('catTgl'), taps=0, tt=0;
     var bopRow=document.getElementById('catBopRow');
@@ -974,6 +988,26 @@
       setFps:function(on){ showFps=on; frames=0; fpsT=0; last=0; fpsEl.style.display=on?'block':'none'; fpsEl.textContent='-- fps'; }
     };
   },{ start:function(){}, stop:function(){}, isRunning:function(){ return false; }, free:function(){}, setColor:function(){}, setRate:function(){}, setSpeed:function(){}, setFps:function(){} });
+
+  /* Native rain (Dev > "Native rain (test)"): same MX controls, routed to Hub's GPU rain surface behind the page
+     (Rain.java). Off by default; the canvas rain above stays the fallback. The cat keeps his own timer here
+     (there are no page rain frames to ride). */
+  var NRAIN=has('rainAvail')&&has('getPref')&&A.getPref('rainNative')==='1';
+  safe('native rain',function(){
+    if(!NRAIN) return;
+    var root=document.documentElement, on=false, fpsEl=document.getElementById('fps');
+    root.classList.add('nrain');
+    window.onRainFps=function(n){ fpsEl.textContent=n+' fps'; };
+    function cat(){ if(window.DJCAT&&DJCAT.rainChanged) DJCAT.rainChanged(); }
+    MX.start=function(){ if(on) return; on=true; root.classList.add('nrainOn'); A.rainShow(true); A.rainStart(); cat(); };
+    MX.stop=function(){ if(!on) return; on=false; A.rainStop(); cat(); };      // surface keeps its last frame (like the frozen canvas)
+    MX.isRunning=function(){ return false; };
+    MX.free=function(){ MX.stop(); root.classList.remove('nrainOn'); A.rainShow(false); };
+    MX.setColor=function(c){ A.rainColor(c); };
+    MX.setRate=function(f){ A.rainRate(f); };
+    MX.setSpeed=function(s){ A.rainSpeed(s); };
+    MX.setFps=function(v){ A.rainFps(v); fpsEl.style.display=v?'block':'none'; fpsEl.textContent='-- fps'; };
+  });
 
   /* ---- accent ---- */
   var ACCENTS=['#ff6a1a','#4d9bff','#1DB954','#bf5af2','#ff5a5f','#ffbe36'];
@@ -1285,7 +1319,7 @@
         showPerf();
       },50);
     };
-    r.onclick=function(){ try{ localStorage.setItem('stab','dev'); }catch(e){} location.reload(); };
+    r.onclick=function(){ try{ localStorage.setItem('stab','dev'); }catch(e){} if(has('reloadUi')) A.reloadUi(); else location.reload(); };
   });
 
   /* init */
