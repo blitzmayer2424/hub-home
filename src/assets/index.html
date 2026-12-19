@@ -68,7 +68,9 @@
   .art{overflow:hidden;}
   .art img{width:100%;height:100%;object-fit:cover;display:block;}   /* album cover; the note shows when there is none */
   .npmeta b{font-size:calc(15px*var(--npT)*var(--fs));font-weight:600;display:block;}
-  .npmeta small{font-size:calc(13px*var(--npT)*var(--fs));color:var(--sub);}
+  .npmeta small{font-size:calc(13px*var(--npT)*var(--fs));color:var(--sub);display:block;}   /* block: an inline line is never clipped, so long artists ran into the buttons */
+  .npmeta .mq{text-overflow:clip;} .npmeta .mq>span{display:inline-block;position:relative;}   /* too long to fit: NPMQ slides the inner span, the line still clips it */
+  .npmeta .loop>span::after{content:attr(data-t);position:absolute;left:100%;top:0;padding-left:2.5em;}   /* infinite scroll: the next copy */
   .npbtns{display:flex;align-items:center;gap:var(--mcGap);}   /* +15% spread per size step up from 80% */
   .rb{width:calc(40px*var(--mcV));height:calc(40px*var(--mcV));flex:none;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
@@ -211,7 +213,7 @@
   <div class="nowbar" id="nowbar">
     <div class="np">
       <div class="art"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 17.5a3 3 0 1 1-2-2.83V5l10-2v11.5a3 3 0 1 1-2-2.83V7.4l-6 1.2z"/></svg><img id="npArt" alt="" style="display:none"></div>
-      <div class="npmeta"><b id="npTitle">Not playing</b><small id="npArtist"></small></div>
+      <div class="npmeta"><b id="npTitle"><span>Not playing</span></b><small id="npArtist"><span></span></small></div>
     </div>
     <div class="npbtns">
       <div class="rb" onclick="media('prev')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></div>
@@ -233,7 +235,7 @@
   <div class="close" id="sclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></div>
   <div class="shead">
     <h2>Settings</h2>
-    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="layout">Layout</button><button data-t="car">Car</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
+    <div class="seg tabs" id="tabSeg"><button data-t="wall">Wallpaper</button><button data-t="theme">Theme</button><button data-t="layout">Layout</button><button data-t="sound">Sound</button><button data-t="car">Car</button><button data-t="upd">Updates</button><button data-t="dev">Dev</button></div>
   </div>
 
   <div class="tab" data-tab="wall">
@@ -314,6 +316,13 @@
   <div class="srow">
     <div><div class="lbl">Settings tabs</div><div class="desc">Tabs across the top, or a list down the left side with the page scrolling beside it</div></div>
     <div class="seg" id="stabSeg"><button data-s="top">Top</button><button data-s="left">Left</button></div>
+  </div>
+  </div>
+
+  <div class="tab" data-tab="sound">
+  <div class="srow">
+    <div><div class="lbl">Now Playing text</div><div class="desc">Song titles and artists too long for the bar. Scroll and stop: slides to the end once and stays there. Infinite scroll: keeps going round. Text that fits never moves.</div></div>
+    <div class="seg" id="npScrollSeg"><button data-v="stop">Scroll and stop</button><button data-v="loop">Infinite scroll</button></div>
   </div>
   </div>
 
@@ -614,13 +623,52 @@
       img.src=src; img.style.display=''; note.style.display='none'; }
     else { img.removeAttribute('src'); img.style.display='none'; note.style.display=''; }
   }
+  /* Title/artist too long for the bar slide (Settings > Sound): 'stop' = hold, slide to the end, stay there;
+     'loop' = the text follows itself round without a break. One browser animation per line (no timers, no per-frame
+     script); text that fits never moves. Lines are measured at most once per frame, only when the text, bar size or
+     mode changes. Hidden = paused where it was. No animation support = the old "...". */
+  var NPMQ=(function(){
+    var HOLD=2000, SPEED=2.7, GAP=2.5;                     /* ms; text heights per second (about 40 px/s at normal size); loop gap in text heights (= CSS .loop) */
+    var lines=['npTitle','npArtist'].map(function(id){ var b=document.getElementById(id); return {b:b,s:b.firstElementChild,key:'',an:null}; });
+    var mode=(has('getPref')&&A.getPref('npScroll')==='loop')?'loop':'stop', paused=false, raf=0;
+    function stop(l){ if(l.an){ l.an.cancel(); l.an=null; } l.key=''; l.b.classList.remove('mq','loop'); }
+    function hidden(){ return paused||settingsOpen()||document.body.classList.contains('chill'); }
+    function measure(){
+      raf=0; if(hidden()) return;
+      var m=lines.map(function(l){ return {w:l.s.getBoundingClientRect().width, box:l.b.clientWidth, fs:parseFloat(getComputedStyle(l.b).fontSize)||15}; });
+      lines.forEach(function(l,i){
+        var w=m[i].w, over=Math.ceil(w-m[i].box-.5), key=over>0&&m[i].box>0&&l.s.animate?over+'|'+w:'';
+        if(key===l.key) return;                            /* same fit: keep sliding undisturbed */
+        var ended=!!l.an&&l.an.playState==='finished';     /* resized after reaching the end: stay at the (new) end */
+        stop(l); if(!key) return;
+        l.key=key; l.b.classList.add('mq');
+        var loop=mode==='loop', d=loop?w+m[i].fs*GAP:over, go=d/(m[i].fs*SPEED)*1000, from={transform:'translateX(0px)'}, to={transform:'translateX(-'+d+'px)'};
+        if(loop){ l.b.classList.add('loop'); l.s.setAttribute('data-t',l.s.textContent); }
+        l.an=l.s.animate([from,to],loop?{duration:go,iterations:Infinity}:{duration:go,delay:HOLD,fill:'both'});
+        if(ended&&!loop) l.an.finish();
+      });
+    }
+    function fit(){ if(!raf&&!hidden()) raf=requestAnimationFrame(function(){ safe('now playing text',measure); }); }
+    function sync(){
+      var h=hidden(); if(h&&raf){ cancelAnimationFrame(raf); raf=0; }
+      lines.forEach(function(l){ var st=l.an&&l.an.playState; if(h){ if(st&&st!=='finished'&&st!=='paused') l.an.pause(); } else if(st==='paused') l.an.play(); });
+      if(!h) fit();
+    }
+    return {
+      set:function(title,artist){                          /* new track: both lines start over together */
+        var t=[title,artist]; if(lines[0].s.textContent===title&&lines[1].s.textContent===artist) return;
+        lines.forEach(function(l,i){ stop(l); l.s.textContent=t[i]; }); fit();
+      },
+      mode:function(v){ if(v===undefined) return mode; if(v!==mode){ mode=v; lines.forEach(stop); fit(); } },
+      fit:fit, sync:sync, pause:function(p){ paused=p; sync(); }
+    };
+  })();
   function refreshNP(){
     if(has('nowPlaying')){ try{ var np=JSON.parse(A.nowPlaying());
       npPushOn=np.push===true;
       var p=np.playing===true;
       if(p===npPlaying || Date.now()>npHold){ npPlaying=p; npHold=0; }
-      document.getElementById('npTitle').textContent=np.title||(npPlaying?'Playing':'Not playing');
-      document.getElementById('npArtist').textContent=np.artist||'';
+      NPMQ.set(np.title||(npPlaying?'Playing':'Not playing'),np.artist||'');
       setArt(np.art||'');
       setPlayIcon();   /* pause icon while playing */
     }catch(e){} }
@@ -1052,6 +1100,7 @@
     var ind=document.getElementById('indivSizes'); if(ind) ind.classList.toggle('off',m);
     var ms=document.getElementById('masterStep'); if(ms) ms.classList.toggle('off',!m);
     var cs=document.getElementById('capStep'); if(cs) cs.classList.toggle('off',!LAY.capOn);
+    NPMQ.fit();                                            // text or bar size may have changed
   }
   window.setLayout=function(o){ for(var k in o) LAY[k]=o[k]; applyLayout(); document.querySelectorAll('.lstep').forEach(function(s){ if(s._show) s._show(); }); };   // also used by the sim check
   function layStep(boxId,k,min,max,step,unit){
@@ -1091,6 +1140,16 @@
     document.querySelectorAll('#stabSeg button').forEach(function(b){ b.onclick=function(){ setStabs(b.getAttribute('data-s')); }; });
   });
 
+  /* Sound tab: how long Now Playing text moves */
+  function setNpScroll(v,save){
+    NPMQ.mode(v); if(save!==false&&has('setPref')) A.setPref('npScroll',v);
+    document.querySelectorAll('#npScrollSeg button').forEach(function(b){ b.classList.toggle('sel',b.getAttribute('data-v')===v); });
+  }
+  safe('sound tab',function(){
+    setNpScroll(NPMQ.mode(),false);
+    document.querySelectorAll('#npScrollSeg button').forEach(function(b){ b.onclick=function(){ setNpScroll(b.getAttribute('data-v')); }; });
+  });
+
   /* ---- wallpaper ---- */
   function applyWp(uri){
     if(uri){ document.getElementById('wp').style.backgroundImage="url('"+uri+"')"; document.body.classList.add('haswp'); }
@@ -1102,13 +1161,13 @@
      setup of the tab that's showing. Every way of closing it goes through closeSettings(). */
   function openSettings(){
     document.getElementById('settings').classList.add('open');
-    safe('settings',function(){ MX.stop(); });
+    safe('settings',function(){ MX.stop(); }); NPMQ.sync();
     safe('settings',function(){ if(pickerDirty){ renderPicker(); pickerDirty=false; } });
     safe('settings',function(){ setupTab(curTab); });
   }
   function closeSettings(){
     document.getElementById('settings').classList.remove('open');
-    safe('settings',function(){ if(bgMode==='matrix') MX.start(); });
+    safe('settings',function(){ if(bgMode==='matrix') MX.start(); }); NPMQ.sync();
   }
   document.getElementById('gear').onclick=openSettings;
   document.getElementById('sclose').onclick=closeSettings;
@@ -1239,8 +1298,8 @@
   document.querySelectorAll('#fallSeg button').forEach(function(b){ b.onclick=function(){ setFall(b.getAttribute('data-s')); }; });
 
   /* moon button: park-and-chill view (tap anywhere to exit) */
-  document.getElementById('moon').onclick=function(){ tick(); document.body.classList.add('chill'); };
-  document.getElementById('chill').onclick=function(){ document.body.classList.remove('chill'); };
+  document.getElementById('moon').onclick=function(){ tick(); document.body.classList.add('chill'); NPMQ.sync(); };
+  document.getElementById('chill').onclick=function(){ document.body.classList.remove('chill'); NPMQ.sync(); };
   /* Home button while Hub Home is the home screen: close what's open, back to page 1 (no reload) */
   window.hubHome=function(){
     document.body.classList.remove('chill');
@@ -1250,7 +1309,7 @@
   };
   /* Back button: close Settings / chill screen; returns true if it closed something */
   window.hubBack=function(){
-    if(document.body.classList.contains('chill')){ document.body.classList.remove('chill'); return true; }
+    if(document.body.classList.contains('chill')){ document.body.classList.remove('chill'); NPMQ.sync(); return true; }
     var s=document.getElementById('settings');
     if(s.classList.contains('open')){ closeSettings(); return true; }
     return false;
@@ -1307,8 +1366,9 @@
   },false);
 
   /* native pauses us when Hub Home goes to the background */
-  window.hubPause=function(){ safe('pause',function(){ MX.stop(); }); };
+  window.hubPause=function(){ safe('pause',function(){ MX.stop(); }); safe('pause text',function(){ NPMQ.pause(true); }); };
   window.hubResume=function(){
+    safe('resume text',function(){ NPMQ.pause(false); });
     safe('resume matrix',function(){ if(bgMode==='matrix'&&!settingsOpen()) MX.start(); });
     safe('resume brightness',refreshBright); safe('resume car',function(){ CAR.wake(); }); safe('clock',tick);
   };
