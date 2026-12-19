@@ -6,22 +6,39 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 
 ## Features
 
+### Home screen
+
 - Clean dark home screen inspired by One UI 7: big clock, rounded app tiles, and a "Now Bar" with media controls
 - **Your apps, your order:** up to 3 pages of 10 apps. Swipe between pages, long-press a tile for App info
+- **Quick controls:** a full-width brightness slider and a Wi-Fi status button (hold it to open Wi-Fi settings)
+- **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
+
+### Looks and layout
+
 - **Backgrounds:** your own picture (up to 25 MB), solid dark, or an animated Matrix rain (adjustable frame rate and fall speed)
 - **Accent colors** for highlights and controls
 - **Even bottom bar**: song, music controls and brightness each take a third; Theme can swap the song and brightness sides; the cover art always sits on the outer edge
 - **Layout tab**: sizes for the corner buttons, music buttons (bigger = spread further apart), now playing, brightness slider and clock, a master size switch that sizes them all together, an optional bar height limit (past it, things spread sideways instead of making the bar taller), a launcher-wide **text size** (80 to 150%, everything but the clock digits), and **settings tabs across the top or as a list on the left**
-- **Quick controls:** a full-width brightness slider and a Wi-Fi status button (hold it to open Wi-Fi settings)
+
+### Music
+
+- **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
+- **Long song titles scroll (new in 2.34-ui1):** titles and artists too long for the bar slide instead of being cut off. Pick how in the new **Sound tab**: **Scroll and stop** (default) slides to the end once and stays there, **Infinite scroll** keeps going round. Text that fits never moves
+- **DJ Cat (secret Easter egg):** go to Dev, tap **Build info 10 times** fast, and switch on DJ cat. A little pixel cat moves into a free spot on your first home page and spins records: he dozes with z's when nothing plays, and **bops along to your music** when it does. Pick **Tempo** (a steady nod locked to the song's bpm; fast songs get a chill half-time nod) or **Hits** (he dips on each kick and snare as it lands); loud hits get a bigger dip and the deck lights blink on the beat
+  - To hear the beat, the first time he bops Android asks to allow **audio access** (Android's rule for any music visualizer). He only reads how loud the bass is, about 20 times a second, and only while he's on screen and music is playing. **Nothing is recorded, saved or sent anywhere.** Deny it and he just nods at a slow steady pace
+
+### Car
+
 - **Car tab:** startup volume every time the car turns on, night dimming on a schedule (Hub Home keeps the screen at your level even when the radio's own brightness code tries to change it on start-up), a "Cruisin' for" drive timer, and hold the clock 3 seconds to open Android Auto
 - **Side-button recovery (new in 2.34, ATOTO):** if the radio's own control service doesn't start, the side buttons can stay dead. When Hub Home is your home screen and in front, it starts that service once, and leaves it alone if it's already running. The screen may briefly jump back to Hub when this happens. Tested on an emulator with a stand-in service, not yet confirmed on a real radio, and not a fix for sound problems
 - **AA goodbye at ignition off (new in 2.34, experimental, off by default):** asks [Headunit Revived](https://github.com/andreknieriem/open-headunit) (now called Open Headunit) to end Android Auto cleanly when the car turns off. The switch is in the Car tab and only shows if Headunit Revived is installed
-- **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
-- **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
-- **Long song titles scroll (new in 2.34-ui1):** titles and artists too long for the bar slide instead of being cut off. Pick how in the new **Sound tab**: **Scroll and stop** (default) slides to the end once and stays there, **Infinite scroll** keeps going round. Text that fits never moves
+
+### Keyboard
+
 - **Hub Keyboard:** an optional tiny on-screen keyboard (about 6 MB of memory, no Google services needed) with big car-friendly keys in your accent color. Every symbol is one or two taps away for Wi-Fi passwords, number fields open on the digits, and Enter says Go / Search / Next / Done. Switch it on in Android Settings → Language & input. Once chosen, Hub keeps it selected after updates and restarts, but never overrides you if you pick another keyboard
-- **DJ Cat (secret Easter egg):** go to Dev, tap **Build info 10 times** fast, and switch on DJ cat. A little pixel cat moves into a free spot on your first home page and spins records: he dozes with z's when nothing plays, and **bops along to your music** when it does. Pick **Tempo** (a steady nod locked to the song's bpm; fast songs get a chill half-time nod) or **Hits** (he dips on each kick and snare as it lands); loud hits get a bigger dip and the deck lights blink on the beat
-  - To hear the beat, the first time he bops Android asks to allow **audio access** (Android's rule for any music visualizer). He only reads how loud the bass is, about 20 times a second, and only while he's on screen and music is playing. **Nothing is recorded, saved or sent anywhere.** Deny it and he just nods at a slow steady pace
+
+### Dev tab and extras
+
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
 - **Native rain (Dev tab, test switch, off by default):** draws the Matrix rain with the radio's graphics chip instead of inside the page. Same look at about a quarter of the CPU on our test radio. If it ever fails while starting, Hub Home turns it back off by itself
 - **Background extras (Dev tab):** one-tap switches to turn off apps a car radio doesn't need: ATOTO's firmware updater (ADUPS), Google Partner Setup, Gboard, Gmail, Play Store, and one "Google services" switch for Play services and its framework. Uses Android's own Disable: nothing is deleted, and the same switch turns it back on. Android System WebView can't be switched off (Hub Home runs on it). Turn Google services off while parked and check Android Auto still connects
