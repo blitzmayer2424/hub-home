@@ -165,6 +165,18 @@ $checks = @'
   ln1 = SIM.lines.length; SIM.frame().document.getElementById('simCold').click(); await sleep(2500);
   m.restartPageReloads = /reloadUi/.test(SIM.lines.slice(ln1).join('\n')) && up();
   SIM.prefs.rainNative = nrP || '';
+  // Car tab "AA goodbye at ignition off": OFF when the pref was never set, click stores '1' then '0',
+  // and the row is offered because the stub has HUR installed.
+  { const abP = SIM.prefs.aaBye; delete SIM.prefs.aaBye; SIM.reload(); await sleep(2500);
+    const W4 = SIM.frame(), d4 = W4.document, t4 = d4.getElementById('aaByeTgl');
+    m.aaByeDefaultOff = !!t4 && !t4.classList.contains('on') && !('aaBye' in SIM.prefs);
+    t4.click(); m.aaByeOnStores1 = t4.classList.contains('on') && SIM.prefs.aaBye === '1';
+    t4.click(); m.aaByeOffStores0 = !t4.classList.contains('on') && SIM.prefs.aaBye === '0';
+    if (W4.CAR && W4.CAR.open) W4.CAR.open();
+    m.aaByeRowShownWithHur = d4.getElementById('aaByeRow').style.display !== 'none';
+    m.aaByeOtherCarDefaultsOn = d4.getElementById('volTgl').classList.contains('on') || SIM.prefs.carVol === '0';
+    m.aaByeNoErrors = SIM.errors.length === 0;
+    if (abP === undefined) delete SIM.prefs.aaBye; else SIM.prefs.aaBye = abP; }
   R.media = m;
   return JSON.stringify(R);
 })()
@@ -215,5 +227,11 @@ try {
 }
 # Hub Keyboard logic (laptop-only Java tests)
 & (Join-Path $PSScriptRoot 'kbd-check.ps1')
+if ($LASTEXITCODE -ne 0) { $fail = $true }
+# AA goodbye decisions (laptop-only Java tests)
+& (Join-Path $PSScriptRoot 'aa-check.ps1')
+if ($LASTEXITCODE -ne 0) { $fail = $true }
+# ATOTO LogicService recovery decisions (laptop-only Java tests)
+& (Join-Path $PSScriptRoot 'logic-check.ps1')
 if ($LASTEXITCODE -ne 0) { $fail = $true }
 if ($fail) { 'RESULT: FAIL'; exit 1 } else { 'RESULT: ALL PASS'; exit 0 }

@@ -339,6 +339,10 @@
     <div><div class="lbl">Hold clock for Android Auto</div><div class="desc">Press and hold the clock for 3 seconds to open Android Auto</div></div>
     <div class="tgl" id="aaTgl"></div>
   </div>
+  <div class="srow" id="aaByeRow">
+    <div><div class="lbl">AA goodbye at ignition off</div><div class="desc">When the car turns off, ask Headunit Revived to end Android Auto cleanly before the radio sleeps, so the phone is ready next time. Off by default.</div></div>
+    <div class="tgl" id="aaByeTgl"></div>
+  </div>
   </div>
 
   <div class="tab" data-tab="upd">
@@ -808,14 +812,14 @@
   window.onBright=function(v){ document.getElementById('bright').value=v; brFill(); };   /* night dimming switched levels */
   safe('brightness',refreshBright);
 
-  /* ---- Car tab. Every option defaults to ON; stored as '1'/'0' prefs the app reads natively. ---- */
+  /* ---- Car tab. Options default to ON unless tgl() is given def '0'; stored as '1'/'0' prefs the app reads natively. ---- */
   var CAR=safe('Car tab',function(){
     function P(k,d){ var v=has('getPref')?A.getPref(k):''; return (v===''||v==null)?d:v; }
     function S(k,v){ if(has('setPref')) A.setPref(k,''+v); }
-    function isOn(k){ return P(k,'1')!=='0'; }
-    function tgl(id,k,after){
-      var el=document.getElementById(id); el.classList.toggle('on',isOn(k));
-      el.onclick=function(){ var v=!isOn(k); S(k,v?'1':'0'); el.classList.toggle('on',v); if(after) after(v); };
+    function isOn(k,def){ return P(k,def||'1')!=='0'; }
+    function tgl(id,k,after,def){
+      var el=document.getElementById(id); el.classList.toggle('on',isOn(k,def));
+      el.onclick=function(){ var v=!isOn(k,def); S(k,v?'1':'0'); el.classList.toggle('on',v); if(after) after(v); };
     }
     /* [▼] value [▲]; hold an arrow to repeat */
     function stepper(id,get,delta,fmt,after){
@@ -870,6 +874,8 @@
     var AA=['com.andrerinas.headunitrevived','com.google.android.projection.gearhead'];
     function aaPkg(){ for(var i=0;i<AA.length;i++) if(AMAP[AA[i]]) return AA[i]; return null; }
     tgl('aaTgl','clockAA');
+    /* AA goodbye at ignition off (native: Aa.java). OFF by default; only offered when HUR is installed. */
+    tgl('aaByeTgl','aaBye',null,'0');
     (function(){
       var clk=document.getElementById('time'), t=0;
       function cancel(){ clearTimeout(t); t=0; clk.classList.remove('holding'); }
@@ -883,7 +889,8 @@
 
     return {
       drive:drive, wake:readWake,
-      open:function(){ document.getElementById('aaRow').style.display=aaPkg()?'':'none'; nbShow(); vmax=has('volMax')?A.volMax():0; volDesc(); }
+      open:function(){ document.getElementById('aaRow').style.display=aaPkg()?'':'none';
+        document.getElementById('aaByeRow').style.display=AMAP['com.andrerinas.headunitrevived']?'':'none'; nbShow(); vmax=has('volMax')?A.volMax():0; volDesc(); }
     };
   },{ drive:function(){}, wake:function(){}, open:function(){} });
 

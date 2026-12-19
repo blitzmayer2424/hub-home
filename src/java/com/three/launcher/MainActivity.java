@@ -327,6 +327,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        resumed = false;
         if (web != null) web.removeCallbacks(briSave);
         try { unregisterReceiver(wifiWatch); } catch (Exception ignored) {}
         saveBrightness();                       // left mid-drag: still save where the slider ended
@@ -342,6 +343,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         clearWindowBrightness();
         // Wi-Fi chip: Android tells us when the connection changes (only while we're in front)
         try { registerReceiver(wifiWatch, new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION)); } catch (Exception ignored) {}
@@ -387,6 +389,39 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
         if (f) immersive();
+        if (f && resumed) ensureLogicService();   // resumed + focused = Hub really in front; one try per activity instance
+    }
+
+    // ---- ATOTO LogicService recovery (decisions + reasons: LogicPolicy) ----
+    private boolean resumed;
+    private final LogicPolicy.Once logicOnce = new LogicPolicy.Once();
+
+    private void ensureLogicService() {
+        int r = logicOnce.run(new LogicPolicy.Env() {
+            public boolean hubInFront() { return resumed && hasWindowFocus() && isDefaultHome(); }
+            public String self() { return getPackageName(); }
+            public java.util.List<String> runningServices() {
+                java.util.List<android.app.ActivityManager.RunningServiceInfo> rs =
+                    ((android.app.ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getRunningServices(500);
+                if (rs == null) return null;
+                java.util.List<String> out = new java.util.ArrayList<String>();
+                for (android.app.ActivityManager.RunningServiceInfo si : rs)
+                    if (si != null && si.service != null) out.add(si.service.getPackageName() + "/" + si.service.getClassName());
+                return out;
+            }
+            public String resolvedService() {
+                ResolveInfo ri = getPackageManager().resolveService(new Intent(LogicPolicy.ACTION).setPackage(LogicPolicy.PKG), 0);
+                return ri == null || ri.serviceInfo == null ? null : ri.serviceInfo.packageName + "/" + ri.serviceInfo.name;
+            }
+            public boolean start(String action, String pkg) {
+                return startService(new Intent(action).setPackage(pkg)) != null;   // no extras, on purpose
+            }
+        });
+        if (r == LogicPolicy.REPEAT) return;
+        try {   // diagnostics like the perf log: last outcome in the "ota" prefs (readable over ADB)
+            getSharedPreferences("ota", MODE_PRIVATE).edit()
+                .putString("logicChk", System.currentTimeMillis() + "|" + LogicPolicy.name(r)).apply();
+        } catch (Exception ignored) {}
     }
 
     private void immersive() {

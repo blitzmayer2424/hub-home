@@ -1,10 +1,10 @@
 {
-    "versionCode":  44,
-    "versionName":  "2.33",
-    "nativeHash":  "01d0f34ede5e2ecfbb441fe5089cfd89510c1b7028256634569237fd704a79d8",
-    "apk":  "HubHome-44.apk",
-    "sha256":  "c6d602da5d985cc227a0be2545f141940feec6698c6fb540ee6afb7a2e4d463e",
-    "size":  164980,
-    "notes":  "v2.33: Fixes a crash and blank screen that a Matrix background test could cause. New Dev switch \"Native rain (test)\": draws the Matrix rain with the radio\u0027s graphics chip behind the page, same look at about a quarter of the CPU. Off by default; if it ever fails while starting, Hub Home turns it back off by itself. Restart page and the switch now restart the page safely, including after a page-only update.",
-    "uiRev":  0
+  "versionCode": 46,
+  "versionName": "2.34",
+  "nativeHash": "aa1c7b52a82655a2d055540b881a1b11b3e85d823e919dd5746e3297033715d9",
+  "apk": "HubHome-46.apk",
+  "sha256": "1d71f057ea1fd632b43627ab2b831535cdbc4a1c987e90b69178735aae188d8e",
+  "size": 169076,
+  "notes": "v2.34: ATOTO recovery: if the radio's own control service (LogicService) did not start, which can leave the side buttons dead, Hub Home now starts it once when Hub is your home screen and in front. If the service is already running, Hub leaves it alone. Tested on an Android 6 emulator with a stand-in service; recovery on a real radio is not yet confirmed. When it does step in, the screen may briefly jump back to Hub. This is not a sound fix. New Car tab switch \"AA goodbye at ignition off\" (experimental, off by default): asks Headunit Revived to end Android Auto cleanly when the car turns off. Shown only if Headunit Revived is installed.",
+  "uiRev": 0
 }
