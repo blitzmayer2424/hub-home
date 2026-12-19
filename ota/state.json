@@ -6,5 +6,5 @@
   "sha256": "1d71f057ea1fd632b43627ab2b831535cdbc4a1c987e90b69178735aae188d8e",
   "size": 169076,
   "notes": "v2.34: ATOTO recovery: if the radio's own control service (LogicService) did not start, which can leave the side buttons dead, Hub Home now starts it once when Hub is your home screen and in front. If the service is already running, Hub leaves it alone. Tested on an Android 6 emulator with a stand-in service; recovery on a real radio is not yet confirmed. When it does step in, the screen may briefly jump back to Hub. This is not a sound fix. New Car tab switch \"AA goodbye at ignition off\" (experimental, off by default): asks Headunit Revived to end Android Auto cleanly when the car turns off. Shown only if Headunit Revived is installed.",
-  "uiRev": 1
+  "uiRev": 2
 }

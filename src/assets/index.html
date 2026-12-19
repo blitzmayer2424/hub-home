@@ -70,7 +70,7 @@
   .npmeta b{font-size:calc(15px*var(--npT)*var(--fs));font-weight:600;display:block;}
   .npmeta small{font-size:calc(13px*var(--npT)*var(--fs));color:var(--sub);display:block;}   /* block: an inline line is never clipped, so long artists ran into the buttons */
   .npmeta .mq{text-overflow:clip;} .npmeta .mq>span{display:inline-block;position:relative;}   /* too long to fit: NPMQ slides the inner span, the line still clips it */
-  .npmeta .loop>span::after{content:attr(data-t);position:absolute;left:100%;top:0;padding-left:2.5em;}   /* infinite scroll: the next copy */
+  .npmeta .mq>span::after{content:attr(data-t);position:absolute;left:var(--mq);top:0;}   /* the next copy, coming round */
   .npbtns{display:flex;align-items:center;gap:var(--mcGap);}   /* +15% spread per size step up from 80% */
   .rb{width:calc(40px*var(--mcV));height:calc(40px*var(--mcV));flex:none;border-radius:50%;background:var(--tile2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--txt);}
@@ -321,8 +321,12 @@
 
   <div class="tab" data-tab="sound">
   <div class="srow">
-    <div><div class="lbl">Now Playing text</div><div class="desc">Song titles and artists too long for the bar. Scroll and stop: slides to the end once and stays there. Infinite scroll: keeps going round. Text that fits never moves.</div></div>
-    <div class="seg" id="npScrollSeg"><button data-v="stop">Scroll and stop</button><button data-v="loop">Infinite scroll</button></div>
+    <div><div class="lbl">Now Playing text</div><div class="desc">Song titles and artists too long for the bar. Scroll and pause: goes round once, pauses, then again. Infinite scroll: keeps going round. Text that fits never moves.</div></div>
+    <div class="seg" id="npScrollSeg"><button data-v="stop">Scroll and pause</button><button data-v="loop">Infinite scroll</button></div>
+  </div>
+  <div class="srow">
+    <div><div class="lbl">Scroll speed</div><div class="desc">How fast long song titles and artists move. The top speed is the smoothest</div></div>
+    <div class="step" id="npSpeedStep"></div>
   </div>
   </div>
 
@@ -623,15 +627,17 @@
       img.src=src; img.style.display=''; note.style.display='none'; }
     else { img.removeAttribute('src'); img.style.display='none'; note.style.display=''; }
   }
-  /* Title/artist too long for the bar slide (Settings > Sound): 'stop' = hold, slide to the end, stay there;
-     'loop' = the text follows itself round without a break. One browser animation per line (no timers, no per-frame
+  /* Title/artist too long for the bar go round (Settings > Sound): 'stop' = pause with the start showing, once round,
+     pause again...; 'loop' = the same without pauses. One browser animation per line (no timers, no per-frame
      script); text that fits never moves. Lines are measured at most once per frame, only when the text, bar size or
      mode changes. Hidden = paused where it was. No animation support = the old "...". */
   var NPMQ=(function(){
-    var HOLD=2000, SPEED=2.7, GAP=2.5;                     /* ms; text heights per second (about 40 px/s at normal size); loop gap in text heights (= CSS .loop) */
+    var HOLD=3000, GAP=2.5, SPEEDS=[20,30,40,60];           /* pause in ms; gap before the next copy in text heights; px per second.
+                                                              60 = the smoothest: exactly one pixel per screen refresh, so every frame looks the same */
     var lines=['npTitle','npArtist'].map(function(id){ var b=document.getElementById(id); return {b:b,s:b.firstElementChild,key:'',an:null}; });
     var mode=(has('getPref')&&A.getPref('npScroll')==='loop')?'loop':'stop', paused=false, raf=0;
-    function stop(l){ if(l.an){ l.an.cancel(); l.an=null; } l.key=''; l.b.classList.remove('mq','loop'); }
+    var speed=has('getPref')?+A.getPref('npSpeed'):0; if(SPEEDS.indexOf(speed)<0) speed=60;
+    function stop(l){ if(l.an){ l.an.cancel(); l.an=null; } l.key=''; l.b.classList.remove('mq'); }
     function hidden(){ return paused||settingsOpen()||document.body.classList.contains('chill'); }
     function measure(){
       raf=0; if(hidden()) return;
@@ -639,19 +645,17 @@
       lines.forEach(function(l,i){
         var w=m[i].w, over=Math.ceil(w-m[i].box-.5), key=over>0&&m[i].box>0&&l.s.animate?over+'|'+w:'';
         if(key===l.key) return;                            /* same fit: keep sliding undisturbed */
-        var ended=!!l.an&&l.an.playState==='finished';     /* resized after reaching the end: stay at the (new) end */
         stop(l); if(!key) return;
         l.key=key; l.b.classList.add('mq');
-        var loop=mode==='loop', d=loop?w+m[i].fs*GAP:over, go=d/(m[i].fs*SPEED)*1000, from={transform:'translateX(0px)'}, to={transform:'translateX(-'+d+'px)'};
-        if(loop){ l.b.classList.add('loop'); l.s.setAttribute('data-t',l.s.textContent); }
-        l.an=l.s.animate([from,to],loop?{duration:go,iterations:Infinity}:{duration:go,delay:HOLD,fill:'both'});
-        if(ended&&!loop) l.an.finish();
+        var d=Math.round(w+m[i].fs*GAP), hold=mode==='loop'?0:HOLD, T=hold+d/speed*1000, at0='translateX(0px)';   /* whole pixels, so the next copy lands exactly where this one began */
+        l.s.setAttribute('data-t',l.s.textContent); l.s.style.setProperty('--mq',d+'px');
+        l.an=l.s.animate([{transform:at0,offset:0},{transform:at0,offset:hold/T},{transform:'translateX(-'+d+'px)',offset:1}],{duration:T,iterations:Infinity});
       });
     }
     function fit(){ if(!raf&&!hidden()) raf=requestAnimationFrame(function(){ safe('now playing text',measure); }); }
     function sync(){
       var h=hidden(); if(h&&raf){ cancelAnimationFrame(raf); raf=0; }
-      lines.forEach(function(l){ var st=l.an&&l.an.playState; if(h){ if(st&&st!=='finished'&&st!=='paused') l.an.pause(); } else if(st==='paused') l.an.play(); });
+      lines.forEach(function(l){ var st=l.an&&l.an.playState; if(h){ if(st&&st!=='paused') l.an.pause(); } else if(st==='paused') l.an.play(); });
       if(!h) fit();
     }
     return {
@@ -660,6 +664,7 @@
         lines.forEach(function(l,i){ stop(l); l.s.textContent=t[i]; }); fit();
       },
       mode:function(v){ if(v===undefined) return mode; if(v!==mode){ mode=v; lines.forEach(stop); fit(); } },
+      speeds:SPEEDS, speed:function(v){ if(v===undefined) return speed; if(v!==speed){ speed=v; lines.forEach(stop); fit(); } },
       fit:fit, sync:sync, pause:function(p){ paused=p; sync(); }
     };
   })();
@@ -1148,6 +1153,13 @@
   safe('sound tab',function(){
     setNpScroll(NPMQ.mode(),false);
     document.querySelectorAll('#npScrollSeg button').forEach(function(b){ b.onclick=function(){ setNpScroll(b.getAttribute('data-v')); }; });
+    /* speed: [down] 1..4 [up] */
+    var box=document.getElementById('npSpeedStep'), dn=document.createElement('button'), v=document.createElement('div'), up=document.createElement('button'), S=NPMQ.speeds;
+    dn.innerHTML='&#9660;'; up.innerHTML='&#9650;'; v.className='v';
+    function show(){ v.textContent=(S.indexOf(NPMQ.speed())+1)+' of '+S.length; }
+    function go(d){ var n=S[S.indexOf(NPMQ.speed())+d]; if(!n) return; NPMQ.speed(n); show(); if(has('setPref')) A.setPref('npSpeed',''+n); }
+    dn.onclick=function(){ go(-1); }; up.onclick=function(){ go(1); };
+    box.appendChild(dn); box.appendChild(v); box.appendChild(up); show();
   });
 
   /* ---- wallpaper ---- */
