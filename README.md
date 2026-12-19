@@ -9,7 +9,7 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - Clean dark home screen inspired by One UI 7: big clock, rounded app tiles, and a "Now Bar" with media controls
 - **Your apps, your order:** up to 3 pages of 10 apps. Swipe between pages, long-press a tile for App info
 - **Backgrounds:** your own picture (up to 25 MB), solid dark, or an animated Matrix rain (adjustable frame rate and fall speed)
-- **Accent colors** and an adjustable size for the top-right buttons
+- **Accent colors** for highlights and controls
 - **Even bottom bar**: song, music controls and brightness each take a third; Theme can swap the song and brightness sides; the cover art always sits on the outer edge
 - **Layout tab**: sizes for the corner buttons, music buttons (bigger = spread further apart), now playing, brightness slider and clock, a master size switch that sizes them all together, an optional bar height limit (past it, things spread sideways instead of making the bar taller), a launcher-wide **text size** (80 to 150%, everything but the clock digits), and **settings tabs across the top or as a list on the left**
 - **Quick controls:** a full-width brightness slider and a Wi-Fi status button (hold it to open Wi-Fi settings)
@@ -18,7 +18,8 @@ Built for and tested on an **ATOTO A6 (A6Y2710S, MediaTek MT8127, Android 6.0)**
 - **AA goodbye at ignition off (new in 2.34, experimental, off by default):** asks [Headunit Revived](https://github.com/andreknieriem/open-headunit) (now called Open Headunit) to end Android Auto cleanly when the car turns off. The switch is in the Car tab and only shows if Headunit Revived is installed
 - **Park-and-chill mode:** tap the moon for a big clock over your background, and tap anywhere to go back
 - **Now playing** with album cover, play/pause and skip, from any media app that supports Android media sessions (updates the moment the song changes)
-- **Hub Keyboard (new in 2.29):** an optional tiny on-screen keyboard (about 6 MB of memory, no Google services needed) with big car-friendly keys in your accent color. Every symbol is one or two taps away for Wi-Fi passwords, number fields open on the digits, and Enter says Go / Search / Next / Done. Switch it on in Android Settings → Language & input. Once chosen, Hub keeps it selected after updates and restarts, but never overrides you if you pick another keyboard
+- **Long song titles scroll (new in 2.34-ui1):** titles and artists too long for the bar slide instead of being cut off. Pick how in the new **Sound tab**: **Scroll and stop** (default) slides to the end once and stays there, **Infinite scroll** keeps going round. Text that fits never moves
+- **Hub Keyboard:** an optional tiny on-screen keyboard (about 6 MB of memory, no Google services needed) with big car-friendly keys in your accent color. Every symbol is one or two taps away for Wi-Fi passwords, number fields open on the digits, and Enter says Go / Search / Next / Done. Switch it on in Android Settings → Language & input. Once chosen, Hub keeps it selected after updates and restarts, but never overrides you if you pick another keyboard
 - **DJ Cat (secret Easter egg):** go to Dev, tap **Build info 10 times** fast, and switch on DJ cat. A little pixel cat moves into a free spot on your first home page and spins records: he dozes with z's when nothing plays, and **bops along to your music** when it does. Pick **Tempo** (a steady nod locked to the song's bpm; fast songs get a chill half-time nod) or **Hits** (he dips on each kick and snare as it lands); loud hits get a bigger dip and the deck lights blink on the beat
   - To hear the beat, the first time he bops Android asks to allow **audio access** (Android's rule for any music visualizer). He only reads how loud the bass is, about 20 times a second, and only while he's on screen and music is playing. **Nothing is recorded, saved or sent anywhere.** Deny it and he just nods at a slow steady pace
 - **Dev tab** for the curious: launch and update timings, memory, uptime and chip temperature
@@ -31,7 +32,7 @@ Updates are **manual only**. Hub Home never checks in the background. Go to **Se
 
 - Every update is **signed by the developer's key**, and the app refuses anything that isn't. Tampered files, fake updates, downgrades and corrupted downloads are rejected.
 - Interrupted downloads **resume** where they left off.
-- **UI-only updates** (about 85 KB) apply instantly with no reinstall. If a new UI fails to start, Hub Home **rolls back by itself** to the built-in one.
+- **UI-only updates** (about 90 KB) apply instantly with no reinstall. If a new UI fails to start, Hub Home **rolls back by itself** to the built-in one.
 - Updates come only from this GitHub repository.
 
 ## Install
@@ -39,6 +40,7 @@ Updates are **manual only**. Hub Home never checks in the background. Go to **Se
 1. Download `HubHome-*.apk` from the [latest release](https://github.com/blitzmayer2424/hub-home/releases/latest).
 2. Open it on the head unit with a file manager and allow installing it.
 3. Open **Hub Home** from your app list. You can use it as a normal app, or press Home and pick **Hub Home → Always** to make it your home screen. The stock launcher stays installed, so you can switch back anytime (Android Settings → Apps → Hub Home → Clear defaults).
+4. In Hub Home, go to **Settings → Updates → Check for updates** once. Small UI-only updates aren't inside the APK, so this gets you the newest screen.
 
 **Compatibility notes**
 - The APK is signed with the public AOSP platform test key that many Chinese-made head units (ATOTO and similar) use. On those units, updates install silently. On other devices, Hub Home still runs and updates still work, but Android will ask you to confirm each update, and Hub can't re-select Hub Keyboard by itself (you may need to pick it again after an update).
