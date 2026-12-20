@@ -217,7 +217,18 @@ $checks = @'
     const seen = [val()]; for (let k = 0; k < 5; k++) { spb[0].click(); seen.push(val()); } await sleep(100);
     m.mqSpeedSteps = seen.join() === '2 of 4,1 of 4,1 of 4,1 of 4,1 of 4,1 of 4'; m.mqSpeedAppliesNow = Math.abs(rate(an(T)) - 20) < .1 && Math.abs(rate(an(A7)) - 20) < .1;
     SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqSpeedPersists = SIM.prefs.npSpeed === '20' && Math.abs(rate(an(T)) - 20) < .1 && d7.querySelector('#npSpeedStep .v').textContent === '1 of 4';
-    for (let k = 0; k < 5; k++) d7.querySelectorAll('#npSpeedStep button')[1].click(); m.mqSpeedTop = W7.NPMQ.speed() === 60 && SIM.prefs.npSpeed === '60'; await sleep(100); m.mqSpeedTopRate = Math.abs(rate(an(T)) - 60) < .1 && dist(an(T)) % 2 === 0; m.mqSpeedNoErrors = SIM.errors.length === 0; delete SIM.prefs.npSpeed;
+    for (let k = 0; k < 5; k++) d7.querySelectorAll('#npSpeedStep button')[1].click(); m.mqSpeedTop = W7.NPMQ.speed() === 60 && SIM.prefs.npSpeed === '60'; await sleep(100); m.mqSpeedTopRate = Math.abs(rate(an(T)) - 60) < .1 && dist(an(T)) % 2 === 0; m.mqSpeedNoErrors = SIM.errors.length === 0;
+    // Scroll frame rate: same text, distance and time; 60 moves on every refresh, 30 on every second one. The rain's own rate is untouched.
+    const fb = f => d7.querySelector('#npFpsSeg button[data-f="' + f + '"]'), rain0 = SIM.prefs.rate;
+    const sample = () => { const a = an(T), kf = a.effect.getKeyframes(), o = { d: dist(a), T: a.effect.getTiming().duration, h: hold(a), go: go(a) }; a.pause();
+      const at = ms => { a.currentTime = ms; return rect(T).left - inner(T).left; }; o.steps = Array.from({ length: 13 }, (_, k) => at(o.h + 1000 + k * 1000 / 60 + 8)).map((x, k, all) => k ? Math.round((x - all[k - 1]) * 100) / 100 : 0).slice(1).join(); a.play(); return o; };
+    m.mqFpsDefault30 = W7.NPMQ.fps() === 30 && fb(30).classList.contains('sel') && !('npFps' in SIM.prefs);
+    const s30 = sample(); fb(60).click(); await sleep(120); const s60 = sample();
+    m.mqFpsSameScroll = s30.d === s60.d && Math.abs(s30.T - s60.T) < .01 && s30.h === s60.h && Math.abs(s30.go - s60.go) < .01;
+    m.mqFps30Beat = /^(0,2,)+0,2$|^(2,0,)+2,0$/.test(s30.steps); m.mqFps60Beat = /^(1,)+1$/.test(s60.steps);
+    m.mqFpsSaved = SIM.prefs.npFps === '60' && fb(60).classList.contains('sel') && !fb(30).classList.contains('sel') && SIM.prefs.rate === rain0;
+    SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqFpsPersists = W7.NPMQ.fps() === 60 && an(T).effect.getKeyframes()[1].easing === 'linear'; m.mqFpsNoErrors = SIM.errors.length === 0;
+    delete SIM.prefs.npFps; delete SIM.prefs.npSpeed;
     if (npP === undefined) delete SIM.prefs.npScroll; else SIM.prefs.npScroll = npP; }
   // Car tab "AA goodbye at ignition off": OFF when the pref was never set, click stores '1' then '0',
   // and the row is offered because the stub has HUR installed.
