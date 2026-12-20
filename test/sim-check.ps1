@@ -166,7 +166,8 @@ $checks = @'
   m.restartPageReloads = /reloadUi/.test(SIM.lines.slice(ln1).join('\n')) && up();
   SIM.prefs.rainNative = nrP || '';
   // Now Playing text that doesn't fit slides inside the bar (Settings > Sound: scroll and pause / infinite, speed); text that fits stays still.
-  { const npP = SIM.prefs.npScroll; delete SIM.prefs.npScroll; delete SIM.prefs.npSpeed; SIM.reload(); await sleep(1500);
+  { const npP = SIM.prefs.npScroll; delete SIM.prefs.npScroll; delete SIM.prefs.npSpeed; SIM.prefs.npFps = '60'; SIM.reload();   // 60 = browser animation; the 30 setting (timer) is checked further down
+    await sleep(1500);
     let W7, d7, T, A7; const grab = () => { W7 = SIM.frame(); d7 = W7.document; T = d7.getElementById('npTitle'); A7 = d7.getElementById('npArtist'); }; grab();
     const play = async (title, artist) => { W7.A.nowPlaying = () => JSON.stringify({ title, artist, playing: true, art: '', push: true }); W7.refreshNP(); await sleep(120); };
     const an = e => e.firstElementChild.getAnimations()[0], moving = e => !!an(e), rect = e => e.getBoundingClientRect(), state = e => an(e) && an(e).playState;
@@ -193,8 +194,6 @@ $checks = @'
       if (md === 'stop') { b7.pause(); const A0 = () => rect(A7).left - inner(A7).left; b7.currentTime = hold(b7) + go(b7) + 300; const w1 = A0(); b7.currentTime = tb.duration - 50; ok('shorterWaits', Math.abs(w1 - dist(b7)) < .01 && Math.abs(A0() - w1) < .01); b7.play(); }
       ok('seamless', d === Math.round(d) && d > inner(T).width + 20 && af.content === JSON.stringify(LT) && parseFloat(af.left) === d);   // the copy lands exactly where the first one began
       a.pause(); const at = ms => { a.currentTime = ms; return rect(T).left - inner(T).left; }, h = hold(a);
-      const beat = (from, n) => Array.from({ length: n }, (_, k) => at(from + k * 1000 / 60 - 8 + 16)).map((x, k, all) => k ? Math.round((x - all[k - 1]) * 100) / 100 : null).slice(1).join('');
-      ok('evenSteps', /^(01)+0?$|^(10)+1?$/.test(beat(h + 1000, 13)) && Number.isInteger(Math.round(at(h + 1234) * 100) / 100));   // one whole pixel every second refresh, no in-between positions
       if (md === 'stop') ok('pausesAgainEachRound', Math.abs(at(1500)) < .01 && at(h + 2000) > 50 && Math.abs(at(tm.duration + 1500)) < .01 && at(tm.duration + h + 2000) > 50);
       else ok('neverPauses', at(500) > 10 && at(tm.duration + 500) > 10);
       a.currentTime = tm.duration * 2 + h + 500; a.play(); await sleep(60); ok('keepsGoing', state(T) === 'running' && clipped());
@@ -231,16 +230,27 @@ $checks = @'
     m.mqSpeedSteps = seen.join() === '2 of 4,1 of 4,1 of 4,1 of 4,1 of 4,1 of 4'; m.mqSpeedAppliesNow = Math.abs(rate(an(T)) - 20) < .1 && Math.abs(rate(an(A7)) - 20) < .1;
     SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqSpeedPersists = SIM.prefs.npSpeed === '20' && Math.abs(rate(an(T)) - 20) < .1 && d7.querySelector('#npSpeedStep .v').textContent === '1 of 4';
     for (let k = 0; k < 5; k++) d7.querySelectorAll('#npSpeedStep button')[1].click(); m.mqSpeedTop = W7.NPMQ.speed() === 60 && SIM.prefs.npSpeed === '60'; await sleep(100); m.mqSpeedTopRate = Math.abs(rate(an(T)) - 60) < .1 && dist(an(T)) % 2 === 0; m.mqSpeedNoErrors = SIM.errors.length === 0;
-    // Scroll frame rate: same text, distance and time; 60 moves on every refresh, 30 on every second one. The rain's own rate is untouched.
-    const fb = f => d7.querySelector('#npFpsSeg button[data-f="' + f + '"]'), rain0 = SIM.prefs.rate;
-    const sample = () => { const a = an(T), kf = a.effect.getKeyframes(), o = { d: dist(a), T: a.effect.getTiming().duration, h: hold(a), go: go(a) }; a.pause();
-      const at = ms => { a.currentTime = ms; return rect(T).left - inner(T).left; }; o.steps = Array.from({ length: 13 }, (_, k) => at(o.h + 1000 + k * 1000 / 60 + 8)).map((x, k, all) => k ? Math.round((x - all[k - 1]) * 100) / 100 : 0).slice(1).join(); a.play(); return o; };
-    m.mqFpsDefault30 = W7.NPMQ.fps() === 30 && fb(30).classList.contains('sel') && !('npFps' in SIM.prefs);
-    const s30 = sample(); fb(60).click(); await sleep(120); const s60 = sample();
-    m.mqFpsSameScroll = s30.d === s60.d && Math.abs(s30.T - s60.T) < .01 && s30.h === s60.h && Math.abs(s30.go - s60.go) < .01;
-    m.mqFps30Beat = /^(0,2,)+0,2$|^(2,0,)+2,0$/.test(s30.steps); m.mqFps60Beat = /^(1,)+1$/.test(s60.steps);
-    m.mqFpsSaved = SIM.prefs.npFps === '60' && fb(60).classList.contains('sel') && !fb(30).classList.contains('sel') && SIM.prefs.rate === rain0;
-    SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqFpsPersists = W7.NPMQ.fps() === 60 && an(T).effect.getKeyframes()[1].easing === 'linear'; m.mqFpsNoErrors = SIM.errors.length === 0;
+    // Scroll frame rate 30 (default): no browser animation; one timer that wakes only when the text moves. The rain's own rate is untouched.
+    { const rain0 = SIM.prefs.rate, fb = f => d7.querySelector('#npFpsSeg button[data-f="' + f + '"]'), pos = e => rect(e).left - inner(e).left; delete SIM.prefs.npFps; SIM.prefs.npSpeed = '60'; SIM.prefs.npScroll = 'loop';
+      SIM.reload(); await sleep(1500); grab(); m.mq30Default = W7.NPMQ.fps() === 30 && fb(30).classList.contains('sel') && !('npFps' in SIM.prefs);
+      const real = W7.setTimeout, pend = new Set(), clr = W7.clearTimeout; let armed = 0;     // follow only the marquee's timers
+      W7.setTimeout = function (f, ms) { const id = real.call(W7, function () { pend.delete(id); f(); }, ms); if (f.name === 'ask') { pend.add(id); armed++; } return id; }; W7.clearTimeout = function (id) { pend.delete(id); return clr.call(W7, id); };
+      const watch = async ms => { const o = [], t0 = performance.now(); let a = pos(T), b = pos(A7); while (performance.now() - t0 < ms) { await new Promise(q => W7.requestAnimationFrame(q)); const x = pos(T), y = pos(A7); if (x !== a || y !== b) o.push([performance.now() - t0, x - a, y - b, x, y]); a = x; b = y; } return o; };
+      await play(LT, LA); await sleep(200); const w = await watch(2000), fwd = w.filter(x => x[1] > 0 && x[2] > 0);
+      m.mq30NoAnimation = bar().length === 0 && T.classList.contains('mq'); m.mq30Moves = w.length >= 48 && w.length <= 62; m.mq30WholeSteps = fwd.length > 35 && fwd.every(x => Math.abs(x[1] - 2) < .01 && Math.abs(x[2] - 2) < .01 && Math.abs(x[3] - Math.round(x[3])) < .01);
+      m.mq30OneTimer = pend.size <= 1 && clipped() && W7.getComputedStyle(T.firstElementChild, '::after').content === JSON.stringify(LT) && parseFloat(W7.getComputedStyle(T.firstElementChild, '::after').left) === parseFloat(T.firstElementChild.style.getPropertyValue('--mq'));
+      const p0 = pos(T); await play(LT, LA); m.mq30SameTrack = pos(T) > p0 || pos(T) < 5; await play(LT + ' 5', LA); m.mq30NewTrack = pos(T) < 20 && Math.abs(pos(T) - pos(A7)) < .01;
+      for (const h in hide) { await sleep(300); hide[h][0](); await sleep(60); const q0 = pos(T), n0 = armed; await sleep(300); const froze = pos(T) === q0 && armed === n0 && pend.size === 0; hide[h][1](); await sleep(200); m['mq30Sleeps' + h] = froze && pos(T) > q0 && pos(T) < q0 + 40; }
+      W7.setLayout({ fs: 150 }); await sleep(250); m.mq30Resize = pos(T) > 0 && clipped() && pend.size <= 1; W7.setLayout({ fs: 100 });
+      await play('Song', 'Band'); await sleep(80); m.mq30ShortStill = pend.size === 0 && !T.classList.contains('mq') && pos(T) === 0 && T.firstElementChild.style.transform === ''; await play(LT, 'Band'); await sleep(200); m.mq30OneLine = pos(T) > 0 && !A7.classList.contains('mq');
+      // Scroll and pause: still for 3 s with only one wake-up, then both move; the shorter line waits; both start again together
+      const S1 = 'A Title Just A Bit Too Long For The Bar Today Ok Yes', S2 = 'Another Artist Name That Is Too Long For It'; seg('stop').click(); await play(S1, S2); const n1 = armed, tA = performance.now(); await sleep(2400); m.mq30PauseSleeps = pos(T) === 0 && pos(A7) === 0 && armed - n1 <= 1;
+      const run = await watch(16000), first = run[0]; const reset = run.find(x => x[1] < -50), after = reset && run.find(x => x[0] > reset[0]);
+      m.mq30PauseStarts = !!first && Math.abs(first[0] + 2400 - 3000) < 400 && Math.abs(first[1] - 2) < .01 && Math.abs(first[2] - 2) < .01;
+      m.mq30ShorterWaits = !!reset && run.some(x => x[0] < reset[0] && (x[1] === 0) !== (x[2] === 0)) && reset[3] === 0 && reset[4] === 0; m.mq30PausesAgain = !!after && after[0] - reset[0] > 2800 && after[1] > 0 && after[2] > 0;
+      seg('off').click(); await sleep(80); m.mq30OffStops = pend.size === 0 && T.firstElementChild.style.transform === '' && !T.classList.contains('mq'); seg('loop').click();
+      fb(60).click(); await play(LT, LA); m.mq30To60 = moving(T) && moving(A7) && pend.size === 0 && SIM.prefs.npFps === '60' && T.firstElementChild.style.transform === ''; fb(30).click(); await sleep(200); m.mq60To30 = !moving(T) && pos(T) > 0 && SIM.prefs.npFps === '30' && SIM.prefs.rate === rain0;
+      W7.setTimeout = real; W7.clearTimeout = clr; fb(60).click(); SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqFpsPersists = W7.NPMQ.fps() === 60 && moving(T); m.mq30NoErrors = SIM.errors.length === 0 && W7.ERRS.length === 0; }
     delete SIM.prefs.npFps; delete SIM.prefs.npSpeed;
     if (npP === undefined) delete SIM.prefs.npScroll; else SIM.prefs.npScroll = npP; }
   // Car tab "AA goodbye at ignition off": OFF when the pref was never set, click stores '1' then '0',

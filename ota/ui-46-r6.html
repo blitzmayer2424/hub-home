@@ -632,43 +632,57 @@
     else { img.removeAttribute('src'); img.style.display='none'; note.style.display=''; }
   }
   /* Title/artist too long for the bar go round (Settings > Sound): 'stop' = pause with the start showing, once round, wait
-     for the other line, pause again...; 'loop' = the same without pauses. One browser animation per line (no timers, no per-frame
-     script); text that fits never moves. Lines are measured at most once per frame, only when the text, bar size or
+     for the other line, pause again...; 'loop' = the same without pauses. Text that fits
+     never moves. Lines are measured at most once per frame, only when the text, bar size or
      mode changes. Hidden = paused where it was. No animation support = the old "...". */
   var NPMQ=(function(){
     /* The radio can't draw the page at a steady 60 frames/s (measured: 32-44, 1 in 3 late), so the text moves in whole
        pixels at an even, lower beat instead: speed -> [pixels per step, screen refreshes per step].
-       Sound tab can pick 60 instead: same distance and time, but moving on every refresh. */
+       That is the 30 setting: one timer, so the browser wakes up only when the text moves and sleeps through the pauses
+       (a running browser animation makes it prepare a frame on every refresh, even while nothing moves).
+       60 setting: a browser animation, moving on every refresh. */
     var HOLD=3000, GAP=2.5, STEP={20:[1,3],30:[1,2],40:[2,3],60:[2,2]}, SPEEDS=[20,30,40,60], REF=1000/60;   /* pause ms; gap before the next copy in text heights; px per second */
     var lines=['npTitle','npArtist'].map(function(id){ var b=document.getElementById(id); return {b:b,s:b.firstElementChild,an:null}; });
     var mode=has('getPref')?A.getPref('npScroll'):''; if(mode!=='loop'&&mode!=='off') mode='stop';      /* 'off' = never moves or measures: plain "..." */
     var paused=false, raf=0, key='';
     var speed=has('getPref')?+A.getPref('npSpeed'):0; if(SPEEDS.indexOf(speed)<0) speed=30;
     var fps=has('getPref')&&A.getPref('npFps')==='60'?60:30;
-    function stop(l){ if(l.an){ l.an.cancel(); l.an=null; } key=''; l.b.classList.remove('mq'); }
+    var plan=null, k=0, tick=0, tr=0, last=0;               /* 30: steps taken this round, waiting timer / frame */
+    function halt(){ clearTimeout(tick); if(tr) cancelAnimationFrame(tr); tick=tr=0; }
+    function ask(){ tick=0; tr=requestAnimationFrame(step); }
+    function step(ts){
+      tr=0; if(!plan) return;
+      if(ts-last<plan.ms-REF/8){ tr=requestAnimationFrame(step); return; }              /* screens faster than 60 */
+      last=ts; k++; var rest=mode==='stop'&&k>=plan.most; if(rest) k=0;                 /* a late frame only delays the text, it never makes it jump */
+      lines.forEach(function(l,i){ var n=plan.n[i]; if(n) l.s.style.transform='translateX(-'+(mode==='loop'?k%n:Math.min(k,n))*plan.px+'px)'; });
+      tick=setTimeout(ask,rest?HOLD:plan.ms-REF*.6);
+    }
+    function go(){ if(plan&&!tick&&!tr) tick=setTimeout(ask,mode==='stop'&&k===0?HOLD:0); }
+    function stop(l){ halt(); plan=null; k=0; l.s.style.transform=l.s.style.willChange=''; if(l.an){ l.an.cancel(); l.an=null; } key=''; l.b.classList.remove('mq'); }
     function hidden(){ return paused||settingsOpen()||document.body.classList.contains('chill'); }
     function measure(){
       raf=0; if(mode==='off'||hidden()) return;
       var m=lines.map(function(l){ return {w:l.s.getBoundingClientRect().width, box:l.b.clientWidth, fs:parseFloat(getComputedStyle(l.b).fontSize)||15}; });
       var px=STEP[speed][0], ms=STEP[speed][1]*REF, most=0;
-      m.forEach(function(o,i){ o.n=o.box>0&&Math.ceil(o.w-o.box-.5)>0&&lines[i].s.animate?Math.ceil((o.w+o.fs*GAP)/px):0; if(o.n>most) most=o.n; });   /* steps in one round; 0 = fits */
-      var k=m.map(function(o){ return o.n+'|'+o.box; }).join(); if(k===key) return;      /* same fit: keep going undisturbed */
-      lines.forEach(stop); key=k;
+      m.forEach(function(o,i){ o.n=o.box>0&&Math.ceil(o.w-o.box-.5)>0&&(fps===30||lines[i].s.animate)?Math.ceil((o.w+o.fs*GAP)/px):0; if(o.n>most) most=o.n; });   /* steps in one round; 0 = fits */
+      var f=m.map(function(o){ return o.n+'|'+o.box; }).join(); if(f===key) return;      /* same fit: keep going undisturbed */
+      lines.forEach(stop); key=f;
       lines.forEach(function(l,i){
         var n=m[i].n; if(!n) return;
         var d=n*px, loop=mode==='loop', hold=loop?0:HOLD, T=hold+(loop?n:most)*ms, at0='translateX(0px)', end='translateX(-'+d+'px)';
         l.b.classList.add('mq'); l.s.setAttribute('data-t',l.s.textContent); l.s.style.setProperty('--mq',d+'px');
-        /* pausing: both lines share one round, so the shorter one waits for the longer and they start again together.
-           -8 ms: steps fall between two screen refreshes, never right on one (that would make them flicker early/late) */
-        l.an=l.s.animate([{transform:at0,offset:0},{transform:at0,offset:hold/T,easing:fps===60?'linear':'steps('+n+',end)'},{transform:end,offset:(hold+n*ms)/T},{transform:end,offset:1}],
-          {duration:T,iterations:Infinity,delay:-8});
+        /* pausing: both lines share one round, so the shorter one waits for the longer and they start again together */
+        if(fps===30){ l.s.style.willChange='transform'; return; }
+        l.an=l.s.animate([{transform:at0,offset:0},{transform:at0,offset:hold/T},{transform:end,offset:(hold+n*ms)/T},{transform:end,offset:1}],
+          {duration:T,iterations:Infinity});
       });
+      if(fps===30&&most){ plan={n:m.map(function(o){ return o.n; }),px:px,ms:ms,most:most}; go(); }
     }
     function fit(){ if(!raf&&mode!=='off'&&!hidden()) raf=requestAnimationFrame(function(){ safe('now playing text',measure); }); }
     function sync(){
       var h=hidden(); if(h&&raf){ cancelAnimationFrame(raf); raf=0; }
       lines.forEach(function(l){ var st=l.an&&l.an.playState; if(h){ if(st&&st!=='paused') l.an.pause(); } else if(st==='paused') l.an.play(); });
-      if(!h) fit();
+      if(h) halt(); else { go(); fit(); }
     }
     return {
       set:function(title,artist){                          /* new track: both lines start over together */
