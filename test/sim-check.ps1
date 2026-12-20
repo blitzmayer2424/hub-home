@@ -212,6 +212,19 @@ $checks = @'
       SIM.reload(); await sleep(1500); grab(); await play(LT, LA); ok('persists', W7.NPMQ.mode() === md && seg(md).classList.contains('sel') && (hold(an(T)) === 0) === (md === 'loop'));
       ok('noErrors', SIM.errors.length === 0 && W7.ERRS.length === 0); }
     const o = an(T); W7.setNpScroll('stop'); await sleep(100); m.mqSwitchAppliesNow = an(T) !== o && Math.abs(hold(an(T)) - 3000) < 1 && atStart(T);
+    // No scrolling: long text stays still and ends in "..." before the buttons; nothing animates or is even measured; short text unchanged; saved at once
+    { const bg0 = W7.bgMode, r0 = SIM.prefs.rate, f0 = SIM.prefs.fall; let calls = 0; const pa2 = W7.Element.prototype.animate; W7.Element.prototype.animate = function () { calls++; return pa2.apply(this, arguments); };
+      const cut = e => { const c = W7.getComputedStyle(e); return c.textOverflow === 'ellipsis' && c.overflowX === 'hidden' && e.scrollWidth > e.clientWidth; }, still = () => bar().length === 0 && !d7.querySelector('#nowbar .mq');
+      const was = moving(T) && moving(A7); d7.getElementById('gear').click(); seg('off').click(); m.mqOffSavedNow = SIM.prefs.npScroll === 'off' && seg('off').classList.contains('sel') && d7.querySelectorAll('#npScrollSeg .sel').length === 1;
+      m.mqOffStopsNow = was && still(); d7.getElementById('sclose').click(); await sleep(150);
+      m.mqOffDots = still() && cut(T) && cut(A7) && clipped() && atStart(T) && T.textContent === LT && A7.textContent === LA;
+      W7.setLayout({ fs: 150 }); await sleep(120); W7.setLayout({ fs: 100 }); W7.setBar('br', false); await sleep(120); const sw = still() && cut(T) && rect(T).left >= rect(d7.querySelector('#nowbar .npbtns')).right - 1; W7.setBar('np', false);
+      for (const k in hide) { hide[k][0](); await sleep(40); hide[k][1](); await sleep(120); } await play(LT + ' 9', LA); m.mqOffNeverStarts = sw && still() && calls === 0 && cut(T);
+      const bx = await (async () => { await play('Song', 'Band'); const q = [T, A7].map(e => { const z = rect(e); return [z.left, z.top, z.width, z.height].map(Math.round).join(); }).join('|'); return q; })(); const offShort = !cut(T) && !cut(A7) && still();
+      W7.Element.prototype.animate = pa2; SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqOffPersists = W7.NPMQ.mode() === 'off' && seg('off').classList.contains('sel') && still() && cut(T) && cut(A7);
+      m.mqOffRainSame = W7.bgMode === bg0 && SIM.prefs.rate === r0 && SIM.prefs.fall === f0;
+      seg('loop').click(); await sleep(120); const lp = moving(T) && moving(A7) && hold(an(T)) === 0; seg('stop').click(); await sleep(120); m.mqOffBackToScroll = lp && moving(T) && moving(A7) && Math.abs(hold(an(T)) - 3000) < 1;
+      await play('Song', 'Band'); m.mqOffShortSame = offShort && bx === [T, A7].map(e => { const z = rect(e); return [z.left, z.top, z.width, z.height].map(Math.round).join(); }).join('|'); await play(LT, LA); m.mqOffNoErrors = SIM.errors.length === 0 && W7.ERRS.length === 0; }
     // Scroll speed: 4 steps, stops at both ends, applies now, saved
     const spb = d7.querySelectorAll('#npSpeedStep button'), val = () => d7.querySelector('#npSpeedStep .v').textContent;
     const seen = [val()]; for (let k = 0; k < 5; k++) { spb[0].click(); seen.push(val()); } await sleep(100);
