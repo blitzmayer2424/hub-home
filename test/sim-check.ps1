@@ -176,8 +176,8 @@ $checks = @'
       && rect(A7).right <= rect(d7.querySelector('#nowbar .npbtns')).left + 1 && d7.documentElement.scrollWidth <= W7.innerWidth;
     const LT = 'A Very Long Song Title That Cannot Possibly Fit In One Third Of The Bar (Extended Remastered Edition)', LA = 'An Equally Long Artist Name Featuring Several Other Artists And An Orchestra';
     const hide = { Background: [() => W7.hubPause(), () => W7.hubResume()], Settings: [() => d7.getElementById('gear').click(), () => d7.getElementById('sclose').click()], Chill: [() => d7.getElementById('moon').click(), () => d7.getElementById('chill').click()] };
-    const dist = a => Math.abs(new W7.DOMMatrix(a.effect.getKeyframes()[2].transform).m41), hold = a => a.effect.getKeyframes()[1].computedOffset * a.effect.getTiming().duration, rate = a => dist(a) / (a.effect.getTiming().duration - hold(a)) * 1000;
-    m.mqDefaultStop = W7.NPMQ.mode() === 'stop' && W7.NPMQ.speed() === 60 && seg('stop').classList.contains('sel') && !seg('loop').classList.contains('sel') && !('npScroll' in SIM.prefs);
+    const dist = a => Math.abs(new W7.DOMMatrix(a.effect.getKeyframes()[2].transform).m41), hold = a => a.effect.getKeyframes()[1].computedOffset * a.effect.getTiming().duration, go = a => a.effect.getKeyframes()[2].computedOffset * a.effect.getTiming().duration - hold(a), rate = a => dist(a) / go(a) * 1000;
+    m.mqDefaultStop = W7.NPMQ.mode() === 'stop' && W7.NPMQ.speed() === 30 && seg('stop').classList.contains('sel') && !seg('loop').classList.contains('sel') && !('npScroll' in SIM.prefs);
     for (const md of ['stop', 'loop']) { const ok = (k, v) => { m['mq_' + md + '_' + k] = !!v; };
       d7.getElementById('gear').click(); d7.querySelector('#tabSeg button[data-t="sound"]').click(); seg(md).click();
       ok('picked', SIM.prefs.npScroll === md && seg(md).classList.contains('sel') && d7.querySelectorAll('#npScrollSeg .sel').length === 1); d7.getElementById('sclose').click();
@@ -187,14 +187,16 @@ $checks = @'
       await play('Song', LA); ok('longArtistOnly', !moving(T) && moving(A7));
       await play(LT, LA); ok('sameHeight', Math.abs(rect(T).height - h0) < .6 && Math.abs(rect(A7).height - hA) < .6 && Math.abs(rect(A7).top - y0) < .6); ok('clipped', clipped());
       const a = an(T), tm = a.effect.getTiming(), d = dist(a), af = W7.getComputedStyle(T.firstElementChild, '::after');
-      ok('repeats', tm.iterations === Infinity && a.effect.getKeyframes().length === 3); ok('pause', Math.abs(hold(a) - (md === 'stop' ? 3000 : 0)) < 1);
-      ok('sameSpeedBothLines', Math.abs(rate(a) - 60) < .1 && Math.abs(rate(an(A7)) - 60) < .1);
+      ok('repeats', tm.iterations === Infinity && a.effect.getKeyframes().length === 4); ok('pause', Math.abs(hold(a) - (md === 'stop' ? 3000 : 0)) < 1);
+      ok('sameSpeedBothLines', Math.abs(rate(a) - 30) < .1 && Math.abs(rate(an(A7)) - 30) < .1);
+      const b7 = an(A7), tb = b7.effect.getTiming(); ok('linesTogether', md === 'loop' ? tb.duration < tm.duration : tb.duration === tm.duration && hold(b7) === hold(a) && go(b7) < go(a) && Math.abs(b7.currentTime - a.currentTime) < 1);
+      if (md === 'stop') { b7.pause(); const A0 = () => rect(A7).left - inner(A7).left; b7.currentTime = hold(b7) + go(b7) + 300; const w1 = A0(); b7.currentTime = tb.duration - 50; ok('shorterWaits', Math.abs(w1 - dist(b7)) < .01 && Math.abs(A0() - w1) < .01); b7.play(); }
       ok('seamless', d === Math.round(d) && d > inner(T).width + 20 && af.content === JSON.stringify(LT) && parseFloat(af.left) === d);   // the copy lands exactly where the first one began
       a.pause(); const at = ms => { a.currentTime = ms; return rect(T).left - inner(T).left; }, h = hold(a);
-      const step = [0, 1, 2, 3, 4, 5].map(k => at(h + 1000 + k * 1000 / 60)).map((x, k, all) => k ? x - all[k - 1] : 1);
-      ok('onePixelPerFrame', step.every(x => Math.abs(x - 1) < .02));
-      if (md === 'stop') ok('pausesAgainEachRound', Math.abs(at(1500)) < .01 && at(h + 2000) > 100 && Math.abs(at(tm.duration + 1500)) < .01 && at(tm.duration + h + 2000) > 100);
-      else ok('neverPauses', at(200) > 10 && at(tm.duration + 200) > 10);
+      const beat = (from, n) => Array.from({ length: n }, (_, k) => at(from + k * 1000 / 60 - 8 + 16)).map((x, k, all) => k ? Math.round((x - all[k - 1]) * 100) / 100 : null).slice(1).join('');
+      ok('evenSteps', /^(01)+0?$|^(10)+1?$/.test(beat(h + 1000, 13)) && Number.isInteger(Math.round(at(h + 1234) * 100) / 100));   // one whole pixel every second refresh, no in-between positions
+      if (md === 'stop') ok('pausesAgainEachRound', Math.abs(at(1500)) < .01 && at(h + 2000) > 50 && Math.abs(at(tm.duration + 1500)) < .01 && at(tm.duration + h + 2000) > 50);
+      else ok('neverPauses', at(500) > 10 && at(tm.duration + 500) > 10);
       a.currentTime = tm.duration * 2 + h + 500; a.play(); await sleep(60); ok('keepsGoing', state(T) === 'running' && clipped());
       await play(LT + ' 2', LA); const b = an(T); ok('trackResets', b !== a && b.currentTime < 1000 && an(A7).currentTime < 1000 && atStart(T) | md === 'loop');
       b.currentTime = 3000; await play(LT + ' 2', LA); ok('sameTrackKeepsGoing', an(T) === b && b.currentTime >= 3000);
@@ -213,9 +215,9 @@ $checks = @'
     // Scroll speed: 4 steps, stops at both ends, applies now, saved
     const spb = d7.querySelectorAll('#npSpeedStep button'), val = () => d7.querySelector('#npSpeedStep .v').textContent;
     const seen = [val()]; for (let k = 0; k < 5; k++) { spb[0].click(); seen.push(val()); } await sleep(100);
-    m.mqSpeedSteps = seen.join() === '4 of 4,3 of 4,2 of 4,1 of 4,1 of 4,1 of 4'; m.mqSpeedAppliesNow = Math.abs(rate(an(T)) - 20) < .1 && Math.abs(rate(an(A7)) - 20) < .1;
+    m.mqSpeedSteps = seen.join() === '2 of 4,1 of 4,1 of 4,1 of 4,1 of 4,1 of 4'; m.mqSpeedAppliesNow = Math.abs(rate(an(T)) - 20) < .1 && Math.abs(rate(an(A7)) - 20) < .1;
     SIM.reload(); await sleep(1500); grab(); await play(LT, LA); m.mqSpeedPersists = SIM.prefs.npSpeed === '20' && Math.abs(rate(an(T)) - 20) < .1 && d7.querySelector('#npSpeedStep .v').textContent === '1 of 4';
-    for (let k = 0; k < 5; k++) d7.querySelectorAll('#npSpeedStep button')[1].click(); m.mqSpeedTop = W7.NPMQ.speed() === 60 && SIM.prefs.npSpeed === '60'; m.mqSpeedNoErrors = SIM.errors.length === 0; delete SIM.prefs.npSpeed;
+    for (let k = 0; k < 5; k++) d7.querySelectorAll('#npSpeedStep button')[1].click(); m.mqSpeedTop = W7.NPMQ.speed() === 60 && SIM.prefs.npSpeed === '60'; await sleep(100); m.mqSpeedTopRate = Math.abs(rate(an(T)) - 60) < .1 && dist(an(T)) % 2 === 0; m.mqSpeedNoErrors = SIM.errors.length === 0; delete SIM.prefs.npSpeed;
     if (npP === undefined) delete SIM.prefs.npScroll; else SIM.prefs.npScroll = npP; }
   // Car tab "AA goodbye at ignition off": OFF when the pref was never set, click stores '1' then '0',
   // and the row is offered because the stub has HUR installed.
